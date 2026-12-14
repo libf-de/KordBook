@@ -5,7 +5,7 @@ plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.jetbrainsCompose)
-    alias(libs.plugins.realm)
+    alias(libs.plugins.composeCompiler)
     id(libs.plugins.mokoResources.get().pluginId)
 
     alias(libs.plugins.sqldelight)
@@ -52,13 +52,13 @@ kotlin {
 
         val androidMain by getting {
             dependsOn(commonMain.get())
+            // moko-resources 0.24.x does not auto-register its generated sources
+            kotlin.srcDir("build/generated/moko/androidMain/src")
 
             dependencies {
                 implementation(libs.compose.ui)
                 implementation(libs.compose.ui.tooling.preview)
                 implementation(libs.androidx.activity.compose)
-                compileOnly(libs.realm.base)
-                compileOnly(libs.realm.sync)
                 implementation(libs.koin.android)
                 // Android Database Driver
                 implementation(libs.sqldelight.driver.android)
@@ -67,6 +67,7 @@ kotlin {
 
         val desktopMain by getting {
             dependsOn(commonMain.get())
+            kotlin.srcDir("build/generated/moko/desktopMain/src")
 
             dependencies {
                 implementation(compose.desktop.currentOs)
@@ -74,6 +75,10 @@ kotlin {
                 // Sqldeight Desktop Driver
                 implementation(libs.sqldelight.driver.sqlite)
             }
+        }
+
+        commonMain {
+            kotlin.srcDir("build/generated/moko/commonMain/src")
         }
 
         commonMain.dependencies {
@@ -84,10 +89,6 @@ kotlin {
             implementation(compose.components.resources)
 
             implementation(libs.appdirs)
-
-
-            implementation(libs.realm.base)
-            implementation(libs.realm.sync)
 
             // Sqldelight coroutines extension
             implementation(libs.sqldelight.coroutines)
@@ -144,9 +145,6 @@ android {
     buildFeatures {
         compose = true
     }
-    composeOptions {
-        kotlinCompilerExtensionVersion = libs.versions.compose.compiler.get()
-    }
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -191,8 +189,7 @@ compose.desktop {
 }
 
 multiplatformResources {
-    multiplatformResourcesPackage = "de.libf.kordbook.res"
-    disableStaticFrameworkWarning = true
+    resourcesPackage.set("de.libf.kordbook.res")
 }
 
 sqldelight {

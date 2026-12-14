@@ -118,7 +118,7 @@ object UltimateGuitarViewer : ChordsViewerInterface {
                 Text(
                     text = "~ Ende ~",
                     style = MaterialTheme.typography.displayMedium,
-                    fontFamily = fontFamilyResource(MR.fonts.Pacifico.regular),
+                    fontFamily = fontFamilyResource(MR.fonts.pacifico_regular),
                     modifier = Modifier.padding(vertical = 32.dp)
                 )
             }

@@ -70,14 +70,14 @@ fun DefaultComposable() {
     val navigator = rememberNavigator()
 
     val fontFamily = ChordsFontFamily(
-        metaName = fontFamilyResource(MR.fonts.MartianMono.bold),
-        metaValue = fontFamilyResource(MR.fonts.MartianMono.medium),
-        comment = fontFamilyResource(MR.fonts.MartianMono.light),
-        section = fontFamilyResource(MR.fonts.MartianMono.medium),
-        chord = fontFamilyResource(MR.fonts.MartianMono.bold),
-        text = fontFamilyResource(MR.fonts.MartianMono.regular),
-        title = fontFamilyResource(MR.fonts.MartianMono.bold),
-        subtitle = fontFamilyResource(MR.fonts.MartianMono.medium),
+        metaName = fontFamilyResource(MR.fonts.martianmono_bold),
+        metaValue = fontFamilyResource(MR.fonts.martianmono_medium),
+        comment = fontFamilyResource(MR.fonts.martianmono_light),
+        section = fontFamilyResource(MR.fonts.martianmono_medium),
+        chord = fontFamilyResource(MR.fonts.martianmono_bold),
+        text = fontFamilyResource(MR.fonts.martianmono_regular),
+        title = fontFamilyResource(MR.fonts.martianmono_bold),
+        subtitle = fontFamilyResource(MR.fonts.martianmono_medium),
     )
 
     Scaffold { _ ->

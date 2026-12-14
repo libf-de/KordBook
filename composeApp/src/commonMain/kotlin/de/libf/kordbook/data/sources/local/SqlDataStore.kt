@@ -11,7 +11,6 @@ import de.libf.kordbook.data.model.ChordOrigin
 import de.libf.kordbook.data.model.Chords
 import de.libf.kordbook.data.model.LocalChordOrigin
 import de.libf.kordbook.data.model.SearchResult
-import io.realm.kotlin.ext.realmListOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.IO
@@ -206,8 +205,8 @@ class SqlDataStore : LocalChordOrigin(), KoinComponent {
                     songId = relatedChord.songId,
                     artist = relatedChord.artist,
                     artistId = relatedChord.artistId,
-                    versions = realmListOf(),
-                    related = realmListOf(),
+                    versions = emptyList(),
+                    related = emptyList(),
                     rating = relatedChord.rating,
                     votes = relatedChord.votes,
                     version = relatedChord.version,
@@ -229,8 +228,8 @@ class SqlDataStore : LocalChordOrigin(), KoinComponent {
                     songId = relatedChord.songId,
                     artist = relatedChord.artist,
                     artistId = relatedChord.artistId,
-                    versions = realmListOf(),
-                    related = realmListOf(),
+                    versions = emptyList(),
+                    related = emptyList(),
                     rating = relatedChord.rating,
                     votes = relatedChord.votes,
                     version = relatedChord.version,

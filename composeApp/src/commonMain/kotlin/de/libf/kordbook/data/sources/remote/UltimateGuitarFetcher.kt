@@ -8,8 +8,6 @@ import de.libf.kordbook.data.model.ChordOrigin
 import de.libf.kordbook.data.model.Chords
 import de.libf.kordbook.data.model.SearchResult
 import io.ktor.http.parsing.ParseException
-import io.realm.kotlin.ext.realmListOf
-import io.realm.kotlin.ext.toRealmList
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.serialization.Serializable
@@ -278,12 +276,12 @@ class UltimateGuitarFetcher : ChordOrigin {
                     tonality = it.tonality_name,
                     capo = null,
                     chords = "",
-                    related = realmListOf(),
+                    related = emptyList(),
                     url = it.tab_url,
                     origin = this.NAME,
                     format = ChordFormat.NULL
                 )
-            }.toRealmList(),
+            },
             url = url,
             origin = this.NAME,
             format = ChordFormat.UG

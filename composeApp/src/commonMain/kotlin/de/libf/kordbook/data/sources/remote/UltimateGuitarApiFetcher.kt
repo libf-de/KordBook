@@ -38,6 +38,22 @@ class UltimateGuitarApiFetcher : ChordOrigin, KoinComponent {
     companion object {
         const val NAME = "Ultimate Guitar"
         const val REMOTE_SOURCE = false
+
+        /**
+         * Client identity headers, extracted from the official Ultimate Guitar
+         * Android app (com.ultimateguitar.tabs 7.3.43, build 4009533).
+         *
+         * The API gates requests on a matching client build / user-agent, so these
+         * need to be kept roughly in sync with a current release of the app.
+         */
+        private const val APP_VERSION = "7.3.43"
+        private const val APP_BUILD = "4009533"
+
+        // User-Agent prefix: "UGT_ANDROID" (was "UG_ANDROID" in older releases)
+        private const val USER_AGENT = "UGT_ANDROID/$APP_VERSION (Pixel; Android 11)"
+
+        // X-UG-DEVICE-TYPE: "2" = phone (smallestScreenWidthDp < 600), "3" = tablet
+        private const val DEVICE_TYPE_PHONE = "2"
     }
 
     override val NAME: String
@@ -54,11 +70,14 @@ class UltimateGuitarApiFetcher : ChordOrigin, KoinComponent {
     }.joinToString("")
 
     /**
-     * Generates the API key.
+     * Generates the (unhashed) API key payload.
      *
-     * The API key is a combination of the client ID and the current date.
+     * Mirrors the official app (fs0 interceptor): the client ID is concatenated
+     * with the current UTC timestamp formatted as `yyyy-MM-dd:H` (hour 0-23, no
+     * leading zero) followed by the literal `createLog()`. The caller MD5-hashes
+     * this (hex, zero-padded to 32 chars) for the `X-UG-API-KEY` header.
      *
-     * @return The generated API key.
+     * @return The generated API key payload.
      */
     private fun apiKey(): String {
         val currentDate = Clock.System.now().toLocalDateTime(TimeZone.UTC)
@@ -75,12 +94,18 @@ class UltimateGuitarApiFetcher : ChordOrigin, KoinComponent {
      */
     private val client = HttpClient {
         defaultRequest {
+            header("Accept-Charset", "utf-8")
+            header("Accept", "application/json")
             header("X-UG-CLIENT-ID", clientID)
             header("X-UG-API-KEY", md5Tool.fromString(apiKey()))
+            header("X-UG-DEVICE-TYPE", DEVICE_TYPE_PHONE)
+            header("X-UG-CLIENT-BACKEND", "0")
+            header("X-UG-CLIENT-BUILD", APP_BUILD)
+            header("X-UG-AB-VARIATION-ID", "0")
         }
 
         install(UserAgent) {
-            agent = "UG_ANDROID/7.0.7 (Pixel; Android 11)"
+            agent = USER_AGENT
         }
 
         install(HttpRequestRetry) {
@@ -252,7 +277,10 @@ class UltimateGuitarApiFetcher : ChordOrigin, KoinComponent {
         val response = client.get(
             "https://api.ultimate-guitar.com/api/v1/tab/search" +
                     "?title=${query.encodeURLParameter()}" +
-                    "&display_songs=1" +
+                    // display_songs=0 returns flat individual tabs (with id/type/votes);
+                    // display_songs=1 groups by song and omits those fields, which the
+                    // UGTab model requires, so the "Chords" filter would drop everything.
+                    "&display_songs=0" +
                     "&filter=1" +
                     "&type[]=300" +
                     "&page=${page}")

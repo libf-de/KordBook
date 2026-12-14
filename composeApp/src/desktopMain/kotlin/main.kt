@@ -29,6 +29,7 @@ import kotlin.io.path.exists
 import kotlin.io.path.isRegularFile
 import dev.icerock.moko.resources.compose.painterResource
 import de.libf.kordbook.res.MR
+import moe.tlaster.precompose.ProvidePreComposeLocals
 
 val desktopModule = module {
     single<Md5> { JvmMd5() }
@@ -68,8 +69,10 @@ fun main() = application {
             eventHandler.handleKeyEvent(it)
             false
         }*/) {
-        BaseApp {
-            DesktopChordScreen(eventHandler)
+        ProvidePreComposeLocals {
+            BaseApp {
+                DesktopChordScreen(eventHandler)
+            }
         }
     }
 }
