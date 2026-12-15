@@ -8,6 +8,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import androidx.savedstate.read
 import com.example.compose.AppTheme
 import de.libf.kordbook.data.ChordsDatabase
 import de.libf.kordbook.data.DbChords
@@ -125,10 +126,12 @@ fun DefaultComposable() {
                 ),
             ) { backStackEntry ->
                 val url: String = backStackEntry.arguments
-                    ?.getString("url")
+                    ?.read { getStringOrNull("url") }
                     ?.decodeUrlSafeBase64()
                     ?: ""
-                val best: Boolean = backStackEntry.arguments?.getBoolean("best") ?: true
+                val best: Boolean = backStackEntry.arguments
+                    ?.read { if (contains("best")) getBoolean("best") else true }
+                    ?: true
                 ChordsScreen(
                     url = url,
                     findBest = best,
