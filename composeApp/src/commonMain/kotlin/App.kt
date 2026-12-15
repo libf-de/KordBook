@@ -2,6 +2,12 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.font.FontFamily
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.example.compose.AppTheme
 import de.libf.kordbook.data.ChordsDatabase
 import de.libf.kordbook.data.DbChords
@@ -9,21 +15,21 @@ import de.libf.kordbook.data.model.LocalChordOrigin
 import de.libf.kordbook.data.repository.ChordsRepository
 import de.libf.kordbook.data.sources.local.SqlDataStore
 import de.libf.kordbook.data.sources.remote.UltimateGuitarApiFetcher
-import de.libf.kordbook.res.MR
+import de.libf.kordbook.resources.Res
+import de.libf.kordbook.resources.martianmono_bold
+import de.libf.kordbook.resources.martianmono_light
+import de.libf.kordbook.resources.martianmono_medium
+import de.libf.kordbook.resources.martianmono_regular
 import de.libf.kordbook.ui.components.ChordsFontFamily
 import de.libf.kordbook.ui.screens.ChordListScreen
 import de.libf.kordbook.ui.screens.ChordsScreen
 import de.libf.kordbook.ui.viewmodel.ChordDisplayViewModel
 import de.libf.kordbook.ui.viewmodel.ChordListViewModel
-import dev.icerock.moko.resources.compose.fontFamilyResource
 import io.github.aakira.napier.DebugAntilog
 import io.github.aakira.napier.Napier
 import io.ktor.util.decodeBase64String
-import moe.tlaster.precompose.PreComposeApp
-import moe.tlaster.precompose.navigation.NavHost
-import moe.tlaster.precompose.navigation.path
-import moe.tlaster.precompose.navigation.rememberNavigator
-import moe.tlaster.precompose.navigation.transition.NavTransition
+import io.ktor.util.encodeBase64
+import org.jetbrains.compose.resources.Font
 import org.koin.compose.KoinContext
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
@@ -50,76 +56,86 @@ val commonModule = module {
 data object ROUTES {
     const val LIST = "/list"
     const val CHORD = "/chords/{best}/{url}"
+
+    /**
+     * Builds a CHORD route. The target url is base64-encoded (url-safe variant so it
+     * survives navigation path-segment matching) and decoded again in the destination.
+     */
+    fun chord(url: String, best: Boolean): String =
+        "/chords/$best/${url.encodeUrlSafeBase64()}"
 }
+
+/** ktor's [encodeBase64] uses the standard alphabet (`+` and `/`); make it path-safe. */
+fun String.encodeUrlSafeBase64(): String =
+    this.encodeBase64().replace('+', '-').replace('/', '_')
+
+fun String.decodeUrlSafeBase64(): String =
+    this.replace('-', '+').replace('_', '/').decodeBase64String()
 
 @Composable
 fun BaseApp(mainComposable: @Composable () -> Unit) {
     Napier.base(DebugAntilog())
 
     KoinContext {
-        PreComposeApp {
-            AppTheme {
-                mainComposable()
-            }
+        AppTheme {
+            mainComposable()
         }
     }
 }
 
 @Composable
 fun DefaultComposable() {
-    val navigator = rememberNavigator()
+    val navController = rememberNavController()
 
     val fontFamily = ChordsFontFamily(
-        metaName = fontFamilyResource(MR.fonts.martianmono_bold),
-        metaValue = fontFamilyResource(MR.fonts.martianmono_medium),
-        comment = fontFamilyResource(MR.fonts.martianmono_light),
-        section = fontFamilyResource(MR.fonts.martianmono_medium),
-        chord = fontFamilyResource(MR.fonts.martianmono_bold),
-        text = fontFamilyResource(MR.fonts.martianmono_regular),
-        title = fontFamilyResource(MR.fonts.martianmono_bold),
-        subtitle = fontFamilyResource(MR.fonts.martianmono_medium),
+        metaName = FontFamily(Font(Res.font.martianmono_bold)),
+        metaValue = FontFamily(Font(Res.font.martianmono_medium)),
+        comment = FontFamily(Font(Res.font.martianmono_light)),
+        section = FontFamily(Font(Res.font.martianmono_medium)),
+        chord = FontFamily(Font(Res.font.martianmono_bold)),
+        text = FontFamily(Font(Res.font.martianmono_regular)),
+        title = FontFamily(Font(Res.font.martianmono_bold)),
+        subtitle = FontFamily(Font(Res.font.martianmono_medium)),
     )
 
     Scaffold { _ ->
         NavHost(
-            navigator = navigator,
-            navTransition = NavTransition(),
-            initialRoute = ROUTES.LIST,
+            navController = navController,
+            startDestination = ROUTES.LIST,
+            enterTransition = { fadeIn() },
+            exitTransition = { fadeOut() },
+            popEnterTransition = { fadeIn() },
+            popExitTransition = { fadeOut() },
         ) {
-            scene(
-                route = ROUTES.LIST,
-                navTransition = NavTransition(
-                    createTransition = fadeIn(),
-                    resumeTransition = fadeIn(),
-                    destroyTransition = fadeOut(),
-                    pauseTransition = fadeOut(),
-                ),
-            ) {
+            composable(route = ROUTES.LIST) {
                 ChordListScreen(
-                    navigator = navigator,
+                    navController = navController,
                     chordFontFamily = fontFamily
                 )
             }
 
-            scene(
+            composable(
                 route = ROUTES.CHORD,
-                navTransition = NavTransition(
-                    createTransition = fadeIn(),
-                    resumeTransition = fadeIn(),
-                    destroyTransition = fadeOut(),
-                    pauseTransition = fadeOut(),
-                )
+                arguments = listOf(
+                    navArgument("best") {
+                        type = NavType.BoolType
+                        defaultValue = true
+                    },
+                    navArgument("url") { type = NavType.StringType },
+                ),
             ) { backStackEntry ->
-                val url: String? = backStackEntry.path<String>("url")?.decodeBase64String()
-                val best: Boolean = backStackEntry.path<Boolean>("best") ?: true
+                val url: String = backStackEntry.arguments
+                    ?.getString("url")
+                    ?.decodeUrlSafeBase64()
+                    ?: ""
+                val best: Boolean = backStackEntry.arguments?.getBoolean("best") ?: true
                 ChordsScreen(
-                    url = url ?: "",
+                    url = url,
                     findBest = best,
                     chordFontFamily = fontFamily,
-                    navigator = navigator
+                    navController = navController
                 )
             }
-
         }
     }
 }
@@ -130,5 +146,3 @@ fun App() {
         DefaultComposable()
     }
 }
-
-

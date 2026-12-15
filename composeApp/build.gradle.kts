@@ -6,7 +6,6 @@ plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.jetbrainsCompose)
     alias(libs.plugins.composeCompiler)
-    id(libs.plugins.mokoResources.get().pluginId)
 
     alias(libs.plugins.sqldelight)
 
@@ -33,10 +32,6 @@ kotlin {
             framework {
                 baseName = "ComposeApp"
                 isStatic = true
-
-                // Used to provide (localized) resources on iOS
-                export(libs.moko.resources)
-                export(libs.moko.graphics) // toUIColor here
             }
 
             //extraSpecAttributes["resources"] = "['src/commonMain/resources/**']"
@@ -52,8 +47,6 @@ kotlin {
 
         val androidMain by getting {
             dependsOn(commonMain.get())
-            // moko-resources 0.24.x does not auto-register its generated sources
-            kotlin.srcDir("build/generated/moko/androidMain/src")
 
             dependencies {
                 implementation(libs.compose.ui)
@@ -67,18 +60,17 @@ kotlin {
 
         val desktopMain by getting {
             dependsOn(commonMain.get())
-            kotlin.srcDir("build/generated/moko/desktopMain/src")
 
             dependencies {
                 implementation(compose.desktop.currentOs)
 
+                // Provides Dispatchers.Main (Swing event thread) required by
+                // androidx.lifecycle viewModelScope on desktop.
+                implementation(libs.kotlinx.coroutines.swing)
+
                 // Sqldeight Desktop Driver
                 implementation(libs.sqldelight.driver.sqlite)
             }
-        }
-
-        commonMain {
-            kotlin.srcDir("build/generated/moko/commonMain/src")
         }
 
         commonMain.dependencies {
@@ -98,19 +90,16 @@ kotlin {
             api(libs.koin)
             implementation(libs.koin.compose)
 
-            // Multiplatform Resources (moko resources)
-            api(libs.moko.resources)
-            api(libs.moko.resources.compose)
-
             implementation(libs.ksoup)
             implementation(libs.ksoup.network)
 
             implementation(libs.kotlinx.serialization)
 
-            // Precompose -> Multiplatform Navigation
-            api(libs.precompose)
-            api(libs.precompose.viewModel)
-            api(libs.precompose.koin)
+            // JetBrains Compose Multiplatform navigation + lifecycle (replaces precompose)
+            implementation(libs.navigation.compose)
+            implementation(libs.lifecycle.viewmodel)
+            implementation(libs.lifecycle.viewmodel.compose)
+            implementation(libs.lifecycle.runtime.compose)
 
             // Logging
             api(libs.logging)
@@ -188,8 +177,10 @@ compose.desktop {
     }
 }
 
-multiplatformResources {
-    resourcesPackage.set("de.libf.kordbook.res")
+compose.resources {
+    publicResClass = true
+    packageOfResClass = "de.libf.kordbook.resources"
+    generateResClass = always
 }
 
 sqldelight {

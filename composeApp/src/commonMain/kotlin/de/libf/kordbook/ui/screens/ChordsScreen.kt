@@ -61,7 +61,9 @@ import androidx.compose.ui.unit.sp
 import de.libf.kordbook.data.model.Chords
 import de.libf.kordbook.data.model.SearchResult
 import de.libf.kordbook.data.model.toSearchResults
-import de.libf.kordbook.res.MR
+import de.libf.kordbook.resources.Res
+import de.libf.kordbook.resources.collapse
+import de.libf.kordbook.resources.expand
 import de.libf.kordbook.ui.components.AutoScrollControl
 import de.libf.kordbook.ui.components.ChordProViewer
 import de.libf.kordbook.ui.components.ChordsFontFamily
@@ -72,8 +74,7 @@ import de.libf.kordbook.ui.components.TransposeControls
 import de.libf.kordbook.ui.components.VersionItem
 import de.libf.kordbook.ui.viewmodel.ChordDisplayViewModel
 import de.libf.kordbook.ui.viewmodel.ChordListViewModel
-import dev.icerock.moko.resources.compose.fontFamilyResource
-import dev.icerock.moko.resources.compose.painterResource
+import org.jetbrains.compose.resources.painterResource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -82,8 +83,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.datetime.Clock
-import moe.tlaster.precompose.flow.collectAsStateWithLifecycle
-import moe.tlaster.precompose.navigation.Navigator
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavHostController
 import org.koin.compose.koinInject
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -92,7 +93,7 @@ fun ChordsScreen(
     url: String,
     findBest: Boolean,
     chordFontFamily: ChordsFontFamily,
-    navigator: Navigator
+    navController: NavHostController
 ) {
     val viewModel: ChordDisplayViewModel = koinInject()
     val chords by viewModel.chordsToDisplay.collectAsStateWithLifecycle()
@@ -166,7 +167,7 @@ fun ChordsScreen(
                 modifier = Modifier,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = { navigator.goBack() }) {
+                IconButton(onClick = { navController.popBackStack() }) {
                     Icon(Icons.Rounded.ArrowBack, contentDescription = null)
                 }
 
@@ -199,8 +200,8 @@ fun ChordsScreen(
                     ) {
                         Icon(
                             painter = painterResource(
-                                if (expanded) MR.images.expand
-                                else MR.images.collapse
+                                if (expanded) Res.drawable.expand
+                                else Res.drawable.collapse
                             ),
                             contentDescription = "List",
                         )
@@ -261,7 +262,7 @@ fun ChordsScreen(
         if(isLandscape) {
             SideControlPane(
                 onBackClicked = {
-                    navigator.goBack()
+                    navController.popBackStack()
                 },
                 onSaveChordsClicked = {
 
@@ -276,7 +277,7 @@ fun ChordsScreen(
         } else {
             BottomControlPane(
                 onBackClicked = {
-                    navigator.goBack()
+                    navController.popBackStack()
                 },
                 onSaveChordsClicked = {
                     if (chordsSaved) {
@@ -354,8 +355,8 @@ fun BottomControlPane(
                 ) {
                     Icon(
                         painter = painterResource(
-                            if(expanded) MR.images.expand
-                            else MR.images.collapse
+                            if(expanded) Res.drawable.expand
+                            else Res.drawable.collapse
                         ),
                         contentDescription = "List",
                     )

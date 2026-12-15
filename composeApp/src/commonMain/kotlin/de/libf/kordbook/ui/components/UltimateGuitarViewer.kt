@@ -15,9 +15,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontFamily
 import de.libf.kordbook.data.model.Chords
-import de.libf.kordbook.res.MR
-import dev.icerock.moko.resources.compose.fontFamilyResource
+import de.libf.kordbook.resources.Res
+import de.libf.kordbook.resources.pacifico_regular
+import org.jetbrains.compose.resources.Font
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -118,7 +120,7 @@ object UltimateGuitarViewer : ChordsViewerInterface {
                 Text(
                     text = "~ Ende ~",
                     style = MaterialTheme.typography.displayMedium,
-                    fontFamily = fontFamilyResource(MR.fonts.pacifico_regular),
+                    fontFamily = FontFamily(Font(Res.font.pacifico_regular)),
                     modifier = Modifier.padding(vertical = 32.dp)
                 )
             }

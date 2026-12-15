@@ -21,10 +21,16 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import de.libf.kordbook.res.MR
+import de.libf.kordbook.resources.Res
+import de.libf.kordbook.resources.faster
+import de.libf.kordbook.resources.font_larger
+import de.libf.kordbook.resources.font_smaller
+import de.libf.kordbook.resources.slower
+import de.libf.kordbook.resources.transpose_down
+import de.libf.kordbook.resources.transpose_up
 import de.libf.kordbook.ui.screens.toSingleDecimalString
 import de.libf.kordbook.ui.screens.toTransposedString
-import dev.icerock.moko.resources.compose.painterResource
+import org.jetbrains.compose.resources.painterResource
 import kotlin.math.max
 
 @Composable
@@ -39,7 +45,7 @@ fun FontSizeControl(
         ) {
         IconButton(onClick = { fontSize.value += 2 }) {
             Icon(
-                painterResource(MR.images.font_larger),
+                painterResource(Res.drawable.font_larger),
                 contentDescription = "List"
             )
         }
@@ -52,7 +58,7 @@ fun FontSizeControl(
         }
         IconButton(onClick = { fontSize.value -= 2 }) {
             Icon(
-                painterResource(MR.images.font_smaller),
+                painterResource(Res.drawable.font_smaller),
                 contentDescription = "List"
             )
         }
@@ -72,7 +78,7 @@ fun AutoScrollControl(
     ) {
         IconButton(onClick = { scrollSpeed.value += 0.1f; scrollEnabled.value = true }) {
             Icon(
-                painterResource(MR.images.faster),
+                painterResource(Res.drawable.faster),
                 contentDescription = "List"
             )
         }
@@ -112,7 +118,7 @@ fun AutoScrollControl(
             if (scrollSpeed.value > 0) scrollSpeed.value -= 0.1f; scrollEnabled.value = true
         }) {
             Icon(
-                painterResource(MR.images.slower),
+                painterResource(Res.drawable.slower),
                 contentDescription = "List"
             )
         }
@@ -130,7 +136,7 @@ fun TransposeControls(
     ) {
         IconButton(onClick = { transposing.value++ }) {
             Icon(
-                painterResource(MR.images.transpose_up),
+                painterResource(Res.drawable.transpose_up),
                 contentDescription = "List"
             )
         }
@@ -141,7 +147,7 @@ fun TransposeControls(
         )
         IconButton(onClick = { transposing.value-- }) {
             Icon(
-                painterResource(MR.images.transpose_down),
+                painterResource(Res.drawable.transpose_down),
                 contentDescription = "List"
             )
         }

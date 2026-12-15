@@ -4,8 +4,8 @@ import de.libf.kordbook.data.model.Chords
 import de.libf.kordbook.data.model.SearchResult
 import de.libf.kordbook.data.repository.ChordsRepository
 import kotlinx.coroutines.launch
-import moe.tlaster.precompose.viewmodel.ViewModel
-import moe.tlaster.precompose.viewmodel.viewModelScope
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 

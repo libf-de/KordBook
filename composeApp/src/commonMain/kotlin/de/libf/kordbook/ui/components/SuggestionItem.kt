@@ -13,8 +13,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.libf.kordbook.data.model.SearchResult
-import de.libf.kordbook.res.MR
-import dev.icerock.moko.resources.compose.painterResource
+import de.libf.kordbook.resources.Res
+import de.libf.kordbook.resources.suggestion
+import org.jetbrains.compose.resources.painterResource
 
 @Composable
 fun SuggestionItem(
@@ -36,7 +37,7 @@ fun SuggestionItem(
             )
 
             Icon(
-                painterResource(MR.images.suggestion),
+                painterResource(Res.drawable.suggestion),
                 contentDescription = null
             )
         }

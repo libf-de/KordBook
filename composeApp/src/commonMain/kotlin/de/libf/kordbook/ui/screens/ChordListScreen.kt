@@ -56,16 +56,16 @@ import de.libf.kordbook.ui.components.ChordItem
 import de.libf.kordbook.ui.components.ChordList
 import de.libf.kordbook.ui.components.ChordsFontFamily
 import de.libf.kordbook.ui.viewmodel.ChordListViewModel
-import io.ktor.util.encodeBase64
 import kotlinx.coroutines.delay
-import moe.tlaster.precompose.flow.collectAsStateWithLifecycle
-import moe.tlaster.precompose.navigation.Navigator
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavHostController
+import ROUTES
 import org.koin.compose.koinInject
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChordListScreen(
-    navigator: Navigator,
+    navController: NavHostController,
     chordFontFamily: ChordsFontFamily,
     modifier: Modifier = Modifier,
 ) {
@@ -79,7 +79,7 @@ fun ChordListScreen(
         chordList = chordList,
         fontFamily = chordFontFamily,
         onChordSelected = { selected: SearchResult, findBest: Boolean ->
-            navigator.navigate("/chords/${findBest}/${selected.url.encodeBase64()}")
+            navController.navigate(ROUTES.chord(selected.url, findBest))
         },
         onQueryChanged = viewModel::updateSearchSuggestions,
         suggestions = searchSuggestions,

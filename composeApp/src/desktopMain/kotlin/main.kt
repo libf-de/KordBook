@@ -27,9 +27,9 @@ import kotlin.io.path.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.exists
 import kotlin.io.path.isRegularFile
-import dev.icerock.moko.resources.compose.painterResource
-import de.libf.kordbook.res.MR
-import moe.tlaster.precompose.ProvidePreComposeLocals
+import org.jetbrains.compose.resources.painterResource
+import de.libf.kordbook.resources.Res
+import de.libf.kordbook.resources.icon
 
 val desktopModule = module {
     single<Md5> { JvmMd5() }
@@ -64,15 +64,13 @@ fun main() = application {
 
     Window(onCloseRequest = ::exitApplication,
            title = "Kordbook",
-           icon = painterResource(MR.images.icon),
+           icon = painterResource(Res.drawable.icon),
         /*onKeyEvent = {
             eventHandler.handleKeyEvent(it)
             false
         }*/) {
-        ProvidePreComposeLocals {
-            BaseApp {
-                DesktopChordScreen(eventHandler)
-            }
+        BaseApp {
+            DesktopChordScreen(eventHandler)
         }
     }
 }

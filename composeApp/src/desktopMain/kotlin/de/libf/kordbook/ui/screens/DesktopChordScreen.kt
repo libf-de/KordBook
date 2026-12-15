@@ -59,7 +59,14 @@ import de.libf.kordbook.data.model.Chords
 import de.libf.kordbook.data.model.SearchResult
 import de.libf.kordbook.data.model.toSearchResults
 import de.libf.kordbook.data.tools.KeyEventDispatcher
-import de.libf.kordbook.res.MR
+import androidx.compose.ui.text.font.FontFamily
+import de.libf.kordbook.resources.Res
+import de.libf.kordbook.resources.collapse
+import de.libf.kordbook.resources.expand
+import de.libf.kordbook.resources.martianmono_bold
+import de.libf.kordbook.resources.martianmono_light
+import de.libf.kordbook.resources.martianmono_medium
+import de.libf.kordbook.resources.martianmono_regular
 import de.libf.kordbook.ui.components.AutoScrollControl
 import de.libf.kordbook.ui.components.ChordList
 import de.libf.kordbook.ui.components.ChordsFontFamily
@@ -69,14 +76,14 @@ import de.libf.kordbook.ui.components.RelatedItem
 import de.libf.kordbook.ui.components.TransposeControls
 import de.libf.kordbook.ui.components.VersionItem
 import de.libf.kordbook.ui.viewmodel.DesktopScreenViewModel
-import dev.icerock.moko.resources.compose.fontFamilyResource
-import dev.icerock.moko.resources.compose.painterResource
+import org.jetbrains.compose.resources.Font
+import org.jetbrains.compose.resources.painterResource
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.datetime.Clock
-import moe.tlaster.precompose.flow.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.koinInject
 
 
@@ -90,14 +97,14 @@ fun DesktopChordScreen(
     val sidebarWidth = 300.dp
 
     val chordFontFamily = ChordsFontFamily(
-        metaName = fontFamilyResource(MR.fonts.martianmono_bold),
-        metaValue = fontFamilyResource(MR.fonts.martianmono_medium),
-        comment = fontFamilyResource(MR.fonts.martianmono_light),
-        section = fontFamilyResource(MR.fonts.martianmono_medium),
-        chord = fontFamilyResource(MR.fonts.martianmono_bold),
-        text = fontFamilyResource(MR.fonts.martianmono_regular),
-        title = fontFamilyResource(MR.fonts.martianmono_bold),
-        subtitle = fontFamilyResource(MR.fonts.martianmono_medium),
+        metaName = FontFamily(Font(Res.font.martianmono_bold)),
+        metaValue = FontFamily(Font(Res.font.martianmono_medium)),
+        comment = FontFamily(Font(Res.font.martianmono_light)),
+        section = FontFamily(Font(Res.font.martianmono_medium)),
+        chord = FontFamily(Font(Res.font.martianmono_bold)),
+        text = FontFamily(Font(Res.font.martianmono_regular)),
+        title = FontFamily(Font(Res.font.martianmono_bold)),
+        subtitle = FontFamily(Font(Res.font.martianmono_medium)),
     )
 
     //val chordList by viewModel.chordList.collectAsStateWithLifecycle(emptyMap())
@@ -344,7 +351,7 @@ fun ChordViewSidebar(
                 ) {
                     Crossfade(expanded.value) {
                         Icon(
-                            if(it) painterResource(MR.images.collapse) else painterResource(MR.images.expand),
+                            if(it) painterResource(Res.drawable.collapse) else painterResource(Res.drawable.expand),
                             contentDescription = "Expand/collapse recommendations",
                             modifier = Modifier
                                 .clickable {
@@ -407,7 +414,7 @@ fun ChordViewSidebar(
 
                             Crossfade(recommendedExpanded) {
                                 Icon(
-                                    if(it) painterResource(MR.images.collapse) else painterResource(MR.images.expand),
+                                    if(it) painterResource(Res.drawable.collapse) else painterResource(Res.drawable.expand),
                                     contentDescription = "Expand/collapse recommendations",
                                     modifier = Modifier
                                         .clickable {
