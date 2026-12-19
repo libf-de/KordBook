@@ -18,6 +18,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.SearchBar
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -87,6 +88,9 @@ fun ChordList(
     fontFamily: ChordsFontFamily = ChordsFontFamily.default,
     /** Extra buttons at the end of the search bar, hidden while searching. */
     actions: @Composable () -> Unit = {},
+    /** Called when the search bar gains/loses focus, so hosts can disable
+     *  global keyboard shortcuts while the user is typing a query. */
+    onSearchFocusChanged: (Boolean) -> Unit = {},
 ) {
     var query by remember { mutableStateOf("") }
     var searchActive by remember { mutableStateOf(false) }
@@ -105,7 +109,10 @@ fun ChordList(
             active = searchActive,
             onActiveChange = { searchActive = it },
             onSearch = { if (onSearch(it)) searchActive = false },
-            modifier = Modifier.padding(horizontal = searchPadding.dp).fillMaxWidth(),
+            modifier = Modifier
+                .padding(horizontal = searchPadding.dp)
+                .fillMaxWidth()
+                .onFocusChanged { onSearchFocusChanged(it.hasFocus) },
             leadingIcon = {
                 LoadingStateIcon(isLoading)
             },

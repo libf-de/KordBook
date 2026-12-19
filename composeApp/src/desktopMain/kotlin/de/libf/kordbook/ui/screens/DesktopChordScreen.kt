@@ -142,8 +142,13 @@ fun DesktopChordScreen(
 
     val focusRequester = remember { FocusRequester() }
     var hasFocus by remember { mutableStateOf(false) }
+    // While the search field is focused, keystrokes are text input, not shortcuts.
+    var searchFocused by remember { mutableStateOf(false) }
 
     fun handleKeypress(it: KeyEvent): Boolean {
+        // Don't treat typing in the search bar (e.g. a space) as action shortcuts.
+        if(searchFocused) return false
+
         if(it.type == KeyEventType.KeyDown &&
             it.key != Key.S && it.key != Key.DirectionDown &&
             it.key != Key.W && it.key != Key.DirectionUp) return true
@@ -255,6 +260,7 @@ fun DesktopChordScreen(
                 onSearch = { viewModel.setSearchQuery(it); true },
                 isLoading = listLoading,
                 actions = { SyncControls() },
+                onSearchFocusChanged = { searchFocused = it },
             )
 
             Column(
