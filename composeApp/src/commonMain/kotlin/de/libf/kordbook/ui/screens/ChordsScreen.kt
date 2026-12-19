@@ -69,6 +69,7 @@ import de.libf.kordbook.ui.components.ChordProViewer
 import de.libf.kordbook.ui.components.ChordsFontFamily
 import de.libf.kordbook.ui.components.FavoriteControl
 import de.libf.kordbook.ui.components.FontSizeControl
+import de.libf.kordbook.data.sync.SyncManager
 import de.libf.kordbook.ui.components.LineMap
 import de.libf.kordbook.ui.components.RelatedItem
 import de.libf.kordbook.ui.components.SyncControls
@@ -116,6 +117,7 @@ fun ChordsScreen(
     val sheetState = rememberModalBottomSheetState()
     val lazyListState = rememberLazyListState()
 
+    val viewOnly by koinInject<SyncManager>().viewOnly.collectAsStateWithLifecycle()
     val lineMap = remember(chords) { LineMap.identity(chords.chords) }
     val runsAutoScroll by syncedPlayback(chords.url, lineMap, lazyListState, transposing, autoScrollSpeed)
 
@@ -160,6 +162,7 @@ fun ChordsScreen(
             fontSize = fontSizeSp.value,
             fontFamily = chordFontFamily,
             modifier = Modifier.fillMaxSize(),
+            userScrollEnabled = !viewOnly,
         )
 
         /*ModalBottomSheet(
@@ -279,6 +282,7 @@ fun ChordsScreen(
                 transposing = transposing,
                 autoScrollSpeed = autoScrollSpeed,
                 autoScrollEnabled = autoScrollEnabled,
+                viewOnly = viewOnly,
                 modifier = Modifier.align(Alignment.CenterEnd),
             )
         } else {
@@ -301,6 +305,7 @@ fun ChordsScreen(
                 autoScrollEnabled = autoScrollEnabled,
                 chords = chords,
                 fontFamily = chordFontFamily,
+                viewOnly = viewOnly,
                 onChordSelected = { searchResult, findBest ->
                     toolboxExpanded.value = false
                     viewModel.onSearchResultSelected(searchResult, findBest)
@@ -324,6 +329,7 @@ fun BottomControlPane(
     chordsSaved: Boolean,
     chords: Chords,
     fontFamily: ChordsFontFamily,
+    viewOnly: Boolean = false,
     onChordSelected: (SearchResult, Boolean) -> Unit = { _, _ -> },
     onSaveChordsClicked: () -> Unit = {},
     onBackClicked: () -> Unit = {},
@@ -335,15 +341,17 @@ fun BottomControlPane(
             .animateContentSize(),
     ) {
         Row {
-            IconButton(onClick = onBackClicked) {
-                Icon(Icons.Rounded.ArrowBack, contentDescription = null)
-            }
+            if (!viewOnly) {
+                IconButton(onClick = onBackClicked) {
+                    Icon(Icons.Rounded.ArrowBack, contentDescription = null)
+                }
 
-            Spacer(Modifier.weight(1f))
-            AutoScrollControl(
-                scrollSpeed = autoScrollSpeed,
-                scrollEnabled = autoScrollEnabled,
-            )
+                Spacer(Modifier.weight(1f))
+                AutoScrollControl(
+                    scrollSpeed = autoScrollSpeed,
+                    scrollEnabled = autoScrollEnabled,
+                )
+            }
 
             Spacer(Modifier.weight(1f))
 
@@ -383,14 +391,16 @@ fun BottomControlPane(
 
                 Spacer(Modifier.weight(1f))
 
-                TransposeControls(
-                    transposing = transposing
-                )
+                if (!viewOnly) {
+                    TransposeControls(
+                        transposing = transposing
+                    )
 
-                Spacer(Modifier.weight(1f))
+                    Spacer(Modifier.weight(1f))
+                }
             }
 
-            LazyColumn(
+            if (!viewOnly) LazyColumn(
                 modifier = Modifier.fillMaxWidth().padding(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -435,6 +445,7 @@ fun SideControlPane(
     autoScrollSpeed: MutableState<Float>,
     autoScrollEnabled: MutableState<Boolean>,
     chordsSaved: Boolean,
+    viewOnly: Boolean = false,
     onSaveChordsClicked: () -> Unit = {},
     onBackClicked: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -445,22 +456,26 @@ fun SideControlPane(
             .animateContentSize(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        IconButton(onClick = onBackClicked) {
-            Icon(Icons.Rounded.ArrowBack, contentDescription = null)
+        if (!viewOnly) {
+            IconButton(onClick = onBackClicked) {
+                Icon(Icons.Rounded.ArrowBack, contentDescription = null)
+            }
         }
 
         FontSizeControl(
             fontSize = fontSizeSp
         )
 
-        AutoScrollControl(
-            scrollSpeed = autoScrollSpeed,
-            scrollEnabled = autoScrollEnabled,
-        )
+        if (!viewOnly) {
+            AutoScrollControl(
+                scrollSpeed = autoScrollSpeed,
+                scrollEnabled = autoScrollEnabled,
+            )
 
-        TransposeControls(
-            transposing = transposing
-        )
+            TransposeControls(
+                transposing = transposing
+            )
+        }
 
         FavoriteControl(
             currentChordsSaved = chordsSaved,

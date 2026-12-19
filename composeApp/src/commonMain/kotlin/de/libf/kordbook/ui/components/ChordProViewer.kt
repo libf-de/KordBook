@@ -30,14 +30,16 @@ object ChordProViewer : ChordsViewerInterface {
         lazyListState: LazyListState,
         fontSize: Int,
         fontFamily: ChordsFontFamily,
-        modifier: Modifier
+        modifier: Modifier,
+        userScrollEnabled: Boolean,
     ) {
         val scrollState = rememberScrollState()
         val lines = (chords.chords ?: "").split("\n")
 
         LazyColumn(
             state = lazyListState,
-            modifier = modifier
+            modifier = modifier,
+            userScrollEnabled = userScrollEnabled,
         ) {
             item {
                 Text(

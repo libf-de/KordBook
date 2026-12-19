@@ -66,7 +66,8 @@ data class Chords(
         isFastScrollEnabled: Boolean = false,*/
         fontSize: Int = 16,
         fontFamily: ChordsFontFamily = ChordsFontFamily.default,
-        modifier: Modifier = Modifier
+        modifier: Modifier = Modifier,
+        userScrollEnabled: Boolean = true,
     ) = this.format.viewer.ChordsViewer(
         chords = this,
         transposeBy = transposeBy,
@@ -76,7 +77,8 @@ data class Chords(
         isFastScrollEnabled = isFastScrollEnabled,*/
         fontSize = fontSize,
         fontFamily = fontFamily,
-        modifier = modifier
+        modifier = modifier,
+        userScrollEnabled = userScrollEnabled,
     )
 }
 

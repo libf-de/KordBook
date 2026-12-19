@@ -20,6 +20,7 @@ import de.libf.kordbook.data.sync.NoopServiceDiscovery
 import de.libf.kordbook.data.sync.ServiceDiscovery
 import de.libf.kordbook.data.sync.SyncManager
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.navigation.compose.currentBackStackEntryAsState
 import org.koin.compose.koinInject
@@ -109,11 +110,17 @@ fun DefaultComposable() {
 
     // Another device switched the song while this one shows the list: open it here too.
     val sync: SyncManager = koinInject()
-    val currentEntry by navController.currentBackStackEntryAsState()
-    val onList = currentEntry?.destination?.route == ROUTES.LIST
-    LaunchedEffect(onList) {
+    val viewOnly by sync.viewOnly.collectAsState()
+    LaunchedEffect(onList, viewOnly) {
         if (!onList) return@LaunchedEffect
+        // View-only devices can't pick songs, so they never stay on the list.
+        val current = sync.shared.value.song
+        if (viewOnly && current != null) {
+            navController.navigate(ROUTES.chord(current.url, best = false))
+            return@LaunchedEffect
+        }
         sync.remoteSongOpened.collect { navController.navigate(ROUTES.chord(it.url, best = false)) }
+    }
     }
 
     Scaffold { _ ->

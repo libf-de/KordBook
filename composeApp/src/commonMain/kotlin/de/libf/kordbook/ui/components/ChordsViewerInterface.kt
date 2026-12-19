@@ -27,7 +27,8 @@ fun interface ChordsViewerInterface {
                      lazyListState: LazyListState,
                      fontSize: Int,
                      fontFamily: ChordsFontFamily,
-                     modifier: Modifier
+                     modifier: Modifier,
+                     userScrollEnabled: Boolean,
     )
 }
 
@@ -39,7 +40,8 @@ object NullViewer : ChordsViewerInterface {
         lazyListState: LazyListState,
         fontSize: Int,
         fontFamily: ChordsFontFamily,
-        modifier: Modifier
+        modifier: Modifier,
+        userScrollEnabled: Boolean,
     ) { }
 }
 

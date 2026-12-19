@@ -34,7 +34,8 @@ object UltimateGuitarViewer : ChordsViewerInterface {
         lazyListState: LazyListState,
         fontSize: Int,
         fontFamily: ChordsFontFamily,
-        modifier: Modifier
+        modifier: Modifier,
+        userScrollEnabled: Boolean,
     ) {
         val lines = (chords.chords ?: "")
             .replace("\r", "")
@@ -44,7 +45,8 @@ object UltimateGuitarViewer : ChordsViewerInterface {
 
         LazyColumn(
             state = lazyListState,
-            modifier = modifier
+            modifier = modifier,
+            userScrollEnabled = userScrollEnabled,
         ) {
             item {
                 Text(

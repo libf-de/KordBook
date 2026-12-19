@@ -24,6 +24,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.rounded.KeyboardArrowRight
 import androidx.compose.material3.Divider
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
@@ -120,6 +122,10 @@ fun DesktopChordScreen(
     val chordsSaved by viewModel.displayedChordsSaved.collectAsStateWithLifecycle(false)
 
     val sidebarExpanded = remember { mutableStateOf(true) }
+    var songListExpanded by remember { mutableStateOf(true) }
+
+    val sync: SyncManager = koinInject()
+    val viewOnly by sync.viewOnly.collectAsStateWithLifecycle()
 
 
     val autoScrollEnabled = remember { mutableStateOf(true) }
@@ -140,6 +146,8 @@ fun DesktopChordScreen(
             it.key != Key.W && it.key != Key.DirectionUp) return true
 
         Napier.d(it.toString());
+
+        if (viewOnly && it.key != Key.Backslash) return true
 
         when(it.key) {
             Key.Spacebar -> {
@@ -188,7 +196,6 @@ fun DesktopChordScreen(
         return true
     }
 
-    val sync: SyncManager = koinInject()
     val lineMap = remember(chords) { LineMap.identity(chords.chords) }
     val runsAutoScroll by syncedPlayback(chords.url, lineMap, lazyListState, transposing, autoScrollSpeed)
 
@@ -240,18 +247,31 @@ fun DesktopChordScreen(
             .onKeyEvent(::handleKeypress),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        ChordList(
-            modifier = Modifier.width(sidebarWidth).fillMaxHeight(),
-            chordList = chordList,
-            fontFamily = chordFontFamily,
-            onChordSelected = viewModel::onSearchResultSelected, /* If we searched for chords, find the best version */
-            onQueryChanged = viewModel::updateSearchSuggestions,
-            suggestions = searchSuggestions,
-            onSearch = { viewModel.setSearchQuery(it); true },
-            isLoading = listLoading
-        )
+        if (!viewOnly) {
+            if (songListExpanded) ChordList(
+                modifier = Modifier.width(sidebarWidth).fillMaxHeight(),
+                chordList = chordList,
+                fontFamily = chordFontFamily,
+                onChordSelected = viewModel::onSearchResultSelected, /* If we searched for chords, find the best version */
+                onQueryChanged = viewModel::updateSearchSuggestions,
+                suggestions = searchSuggestions,
+                onSearch = { viewModel.setSearchQuery(it); true },
+                isLoading = listLoading
+            )
 
-        Divider(modifier.width(1.dp).fillMaxHeight())
+            Column(
+                modifier = Modifier.fillMaxHeight(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                IconButton(onClick = { songListExpanded = !songListExpanded }) {
+                    Icon(
+                        if (songListExpanded) Icons.Rounded.KeyboardArrowLeft else Icons.Rounded.KeyboardArrowRight,
+                        contentDescription = "Songliste ein-/ausklappen",
+                    )
+                }
+                Divider(Modifier.width(1.dp).weight(1f))
+            }
+        }
 
         Box {
             ChordView(
@@ -260,6 +280,7 @@ fun DesktopChordScreen(
                 transposeBy = transposing.value,
                 fontSize = fontSizeSp.value,
                 fontFamily = chordFontFamily,
+                userScrollEnabled = !viewOnly,
                 modifier = Modifier
                     .padding(horizontal = 24.dp)
                     .fillMaxSize(),
@@ -285,7 +306,8 @@ fun DesktopChordScreen(
                 },
                 fontFamily = chordFontFamily,
                 currentChordsSaved = chordsSaved,
-                expanded = sidebarExpanded
+                expanded = sidebarExpanded,
+                viewOnly = viewOnly,
             )
         }
     }
@@ -309,6 +331,7 @@ fun ChordView(
     fontFamily: ChordsFontFamily = ChordsFontFamily.default,
     transposeBy: Int = 0,
     fontSize: Int = 16,
+    userScrollEnabled: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     Row(modifier = modifier) {
@@ -318,6 +341,7 @@ fun ChordView(
             fontSize = fontSize,
             fontFamily = fontFamily,
             modifier = Modifier.fillMaxWidth().fillMaxHeight(),
+            userScrollEnabled = userScrollEnabled,
         )
     }
 }
@@ -332,6 +356,7 @@ fun ChordViewSidebar(
     expanded: MutableState<Boolean>,
     modifier: Modifier,
     currentChordsSaved: Boolean?,
+    viewOnly: Boolean = false,
     onChordSelected: (SearchResult, Boolean) -> Unit = { _, _ -> },
     onSaveChordsClicked: () -> Unit = {},
     onDeleteChordsClicked: () -> Unit = {},
@@ -384,8 +409,10 @@ fun ChordViewSidebar(
                     currentChordsSaved = currentChordsSaved,
                     onSaveChordsClicked = onSaveChordsClicked,
                     onDeleteChordsClicked = onDeleteChordsClicked,
+                    viewOnly = viewOnly,
                 )
 
+                if (viewOnly) return@Column
 
                 Divider()
 
@@ -465,6 +492,7 @@ private fun SidebarControls(
     currentChordsSaved: Boolean? = null,
     onSaveChordsClicked: () -> Unit = {},
     onDeleteChordsClicked: () -> Unit = {},
+    viewOnly: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     var lastAutoscrollClick by remember { mutableStateOf(0L) }
@@ -510,6 +538,8 @@ private fun SidebarControls(
 
             FontSizeControl(fontSize = fontSize)
         }
+
+        if (viewOnly) return@Column
 
         Row(
             verticalAlignment = Alignment.CenterVertically

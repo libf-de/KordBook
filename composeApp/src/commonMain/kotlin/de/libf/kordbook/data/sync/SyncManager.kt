@@ -89,6 +89,11 @@ class SyncManager(
         status !is SyncStatus.Connected || allowed
     }.stateIn(scope, SharingStarted.Eagerly, true)
 
+    /** Following a master that only allows watching: all controls are hidden. */
+    val viewOnly: StateFlow<Boolean> = combine(_status, _following, _clientsCanControl) { status, following, allowed ->
+        status is SyncStatus.Connected && following && !allowed
+    }.stateIn(scope, SharingStarted.Eagerly, false)
+
     /** True while connected (or hosting) and following, i.e. local changes are sent and remote ones applied. */
     val linked: StateFlow<Boolean> = combine(_status, _following) { status, following ->
         following && (status is SyncStatus.Hosting || status is SyncStatus.Connected)
