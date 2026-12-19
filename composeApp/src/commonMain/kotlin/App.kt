@@ -1,5 +1,6 @@
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -30,6 +31,11 @@ import de.libf.kordbook.data.sync.SyncManager
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.unit.dp
+import de.libf.kordbook.data.tools.KeyEventDispatcher
+import de.libf.kordbook.ui.screens.DesktopChordScreen
+import de.libf.kordbook.ui.viewmodel.DesktopScreenViewModel
 import androidx.navigation.compose.currentBackStackEntryAsState
 import org.koin.compose.koinInject
 import de.libf.kordbook.resources.Res
@@ -57,6 +63,7 @@ val commonModule = module {
     singleOf(::ChordsRepository)
     singleOf(::UltimateGuitarApiFetcher)
     singleOf(::ChordDisplayViewModel)
+    singleOf(::DesktopScreenViewModel)
     single { AppSettings(getOrNull<KeyValueStore>() ?: InMemoryKeyValueStore()) }
     single {
         SyncManager(
@@ -199,6 +206,15 @@ fun DefaultComposable() {
 @Composable
 fun App() {
     BaseApp {
-        DefaultComposable()
+        // Tablets (smallest side >= 600dp, Android's sw600dp) get the desktop layout;
+        // using the smallest side keeps phones in landscape on the phone layout.
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            if (minOf(maxWidth, maxHeight) >= 600.dp) {
+                val keyEventDispatcher = remember { KeyEventDispatcher() }
+                DesktopChordScreen(keyEventDispatcher)
+            } else {
+                DefaultComposable()
+            }
+        }
     }
 }

@@ -19,11 +19,9 @@ import de.libf.kordbook.data.tools.JvmMd5
 import de.libf.kordbook.data.tools.KeyEventDispatcher
 import de.libf.kordbook.data.tools.Md5
 import de.libf.kordbook.ui.screens.DesktopChordScreen
-import de.libf.kordbook.ui.viewmodel.DesktopScreenViewModel
 import io.github.aakira.napier.Napier
 import org.koin.compose.koinInject
 import org.koin.core.context.startKoin
-import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
 import java.io.File
 import java.security.Key
@@ -57,7 +55,6 @@ val desktopModule = module {
         driver
     }
 
-    singleOf(::DesktopScreenViewModel)
 
 }
 
