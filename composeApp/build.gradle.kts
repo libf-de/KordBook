@@ -68,7 +68,14 @@ kotlin {
 
                 // Sqldeight Desktop Driver
                 implementation(libs.sqldelight.driver.sqlite)
+
+                // mDNS discovery for multi-device sync
+                implementation(libs.jmdns)
             }
+        }
+
+        commonTest.dependencies {
+            implementation(libs.kotlin.test)
         }
 
         commonMain.dependencies {
@@ -112,6 +119,9 @@ kotlin {
             implementation(libs.ktor.client.cio)
             implementation(libs.ktor.client.serialization.json)
             implementation(libs.ktor.client.content.negotiation)
+            implementation(libs.ktor.server.core)
+            implementation(libs.ktor.server.cio)
+            implementation(libs.ktor.server.websockets)
         }
     }
 }

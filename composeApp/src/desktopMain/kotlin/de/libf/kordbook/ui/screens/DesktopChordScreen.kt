@@ -67,7 +67,11 @@ import de.libf.kordbook.resources.martianmono_bold
 import de.libf.kordbook.resources.martianmono_light
 import de.libf.kordbook.resources.martianmono_medium
 import de.libf.kordbook.resources.martianmono_regular
+import de.libf.kordbook.data.sync.SyncManager
 import de.libf.kordbook.ui.components.AutoScrollControl
+import de.libf.kordbook.ui.components.LineMap
+import de.libf.kordbook.ui.components.SyncControls
+import de.libf.kordbook.ui.components.syncedPlayback
 import de.libf.kordbook.ui.components.ChordList
 import de.libf.kordbook.ui.components.ChordsFontFamily
 import de.libf.kordbook.ui.components.FavoriteControl
@@ -184,11 +188,17 @@ fun DesktopChordScreen(
         return true
     }
 
+    val sync: SyncManager = koinInject()
+    val lineMap = remember(chords) { LineMap.identity(chords.chords) }
+    val runsAutoScroll by syncedPlayback(chords.url, lineMap, lazyListState, transposing, autoScrollSpeed)
+
     LaunchedEffect(chordsSaved) {
         println("Chords saved changed to $chordsSaved")
     }
 
     LaunchedEffect(chords) {
+        // While synced, the shared state already resets these on a song change.
+        if (sync.linked.value) return@LaunchedEffect
         autoScrollSpeed.value = 0f
         transposing.value = 0
         lazyListState.scrollToItem(0)
@@ -206,8 +216,8 @@ fun DesktopChordScreen(
         }
     }
 
-    LaunchedEffect(key1 = autoScrollSpeed.value, key2 = autoScrollEnabled.value) {
-        if (autoScrollEnabled.value) {
+    LaunchedEffect(autoScrollSpeed.value, autoScrollEnabled.value, runsAutoScroll) {
+        if (autoScrollEnabled.value && runsAutoScroll) {
             coroutineScope {
                 while (isActive) {
                     delay(50)
@@ -362,6 +372,8 @@ fun ChordViewSidebar(
                 }
 
                 if(!expanded.value) return@Column;
+
+                SyncControls(modifier = Modifier.align(Alignment.End))
 
 
                 SidebarControls(

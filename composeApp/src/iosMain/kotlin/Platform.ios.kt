@@ -1,3 +1,5 @@
+import de.libf.kordbook.data.sync.IosServiceDiscovery
+import de.libf.kordbook.data.sync.ServiceDiscovery
 import platform.UIKit.UIDevice
 import org.koin.dsl.module
 class IOSPlatform: Platform {
@@ -6,4 +8,4 @@ class IOSPlatform: Platform {
 
 actual fun getPlatform(): Platform = IOSPlatform()
 
-//actual val platformModule = module { }
+val platformModule = module { single<ServiceDiscovery> { IosServiceDiscovery() } }

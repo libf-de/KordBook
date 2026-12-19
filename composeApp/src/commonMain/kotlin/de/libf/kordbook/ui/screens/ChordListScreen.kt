@@ -1,5 +1,7 @@
 package de.libf.kordbook.ui.screens
 
+import de.libf.kordbook.ui.components.SyncControls
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
@@ -118,6 +120,7 @@ fun ChordListScreen(
                     }
                 },
                 actions = {
+                    SyncControls()
                     if (isSearchActive) {
                         IconButton(onClick = { isSearchActive = false }) {
                             Icon(Icons.Filled.Close, contentDescription = "Schließen")

@@ -1,0 +1,205 @@
+package de.libf.kordbook.ui.components
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Divider
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import de.libf.kordbook.data.sync.DiscoveredHost
+import de.libf.kordbook.data.sync.SYNC_DEFAULT_PORT
+import de.libf.kordbook.data.sync.SyncManager
+import de.libf.kordbook.data.sync.SyncStatus
+import org.koin.compose.koinInject
+
+/** Sync button (opens [SyncDialog]) plus, while connected, a chip to pause following. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SyncControls(modifier: Modifier = Modifier) {
+    val sync: SyncManager = koinInject()
+    val status by sync.status.collectAsState()
+    val following by sync.following.collectAsState()
+    var dialogOpen by remember { mutableStateOf(false) }
+
+    val active = status is SyncStatus.Hosting || status is SyncStatus.Connected
+
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        if (active) {
+            FilterChip(
+                selected = following,
+                onClick = { sync.setFollowing(!following) },
+                label = { Text(if (following) "Folgen" else "Frei") },
+            )
+        }
+        IconButton(onClick = { dialogOpen = true }) {
+            Icon(
+                Icons.Rounded.Share,
+                contentDescription = "Sync",
+                tint = when (status) {
+                    is SyncStatus.Hosting, is SyncStatus.Connected -> MaterialTheme.colorScheme.primary
+                    is SyncStatus.Connecting, is SyncStatus.Failed -> MaterialTheme.colorScheme.error
+                    SyncStatus.Off -> LocalContentColor.current
+                }
+            )
+        }
+    }
+
+    if (dialogOpen) {
+        SyncDialog(onDismiss = { dialogOpen = false })
+    }
+}
+
+@Composable
+fun SyncDialog(onDismiss: () -> Unit) {
+    val sync: SyncManager = koinInject()
+    val status by sync.status.collectAsState()
+    val following by sync.following.collectAsState()
+    val peers by sync.peers.collectAsState()
+    val clientsCanControl by sync.clientsCanControl.collectAsState()
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Geräte synchronisieren") },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Schließen") } },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                when (val s = status) {
+                    SyncStatus.Off, is SyncStatus.Failed -> {
+                        if (s is SyncStatus.Failed) {
+                            Text(s.message, color = MaterialTheme.colorScheme.error)
+                        }
+                        Button(onClick = { sync.startHosting() }, modifier = Modifier.fillMaxWidth()) {
+                            Text("Als Master starten")
+                        }
+                        Divider()
+                        ConnectSection(sync)
+                    }
+
+                    is SyncStatus.Hosting -> {
+                        Text("Master läuft")
+                        Text(
+                            if (s.addresses.isEmpty()) "Port ${s.port}"
+                            else s.addresses.joinToString("\n") { "$it:${s.port}" },
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        SettingSwitch("Clients dürfen steuern", clientsCanControl) { sync.setClientsCanControl(it) }
+                        SettingSwitch("Folgen", following) { sync.setFollowing(it) }
+                        PeerList(peers)
+                        OutlinedButton(onClick = { sync.stop() }, modifier = Modifier.fillMaxWidth()) {
+                            Text("Master beenden")
+                        }
+                    }
+
+                    is SyncStatus.Connecting -> {
+                        Text("Verbinde mit ${s.host}:${s.port} …")
+                        s.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                        OutlinedButton(onClick = { sync.stop() }, modifier = Modifier.fillMaxWidth()) {
+                            Text("Abbrechen")
+                        }
+                    }
+
+                    is SyncStatus.Connected -> {
+                        Text("Verbunden mit ${s.host}:${s.port}")
+                        if (!clientsCanControl) {
+                            Text(
+                                "Der Master erlaubt nur Zuschauen.",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                        SettingSwitch("Folgen", following) { sync.setFollowing(it) }
+                        PeerList(peers)
+                        OutlinedButton(onClick = { sync.stop() }, modifier = Modifier.fillMaxWidth()) {
+                            Text("Trennen")
+                        }
+                    }
+                }
+            }
+        }
+    )
+}
+
+@Composable
+private fun ConnectSection(sync: SyncManager) {
+    val hosts by remember { sync.browse() }.collectAsState(emptyList<DiscoveredHost>())
+    var address by remember { mutableStateOf("") }
+
+    Text("Master im Netzwerk", style = MaterialTheme.typography.titleSmall)
+    if (hosts.isEmpty()) {
+        Text("Suche …", style = MaterialTheme.typography.bodySmall)
+    }
+    hosts.forEach { host ->
+        Text(
+            "${host.name} (${host.host})",
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { sync.connect(host.host, host.port) }
+                .padding(vertical = 8.dp),
+        )
+    }
+
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        OutlinedTextField(
+            value = address,
+            onValueChange = { address = it.trim() },
+            label = { Text("IP oder IP:Port") },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(8.dp))
+        Button(
+            enabled = address.isNotEmpty(),
+            onClick = {
+                val host = address.substringBeforeLast(':', address)
+                val port = address.substringAfterLast(':', "").toIntOrNull() ?: SYNC_DEFAULT_PORT
+                sync.connect(host, port)
+            },
+        ) {
+            Text("Verbinden")
+        }
+    }
+}
+
+@Composable
+private fun SettingSwitch(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Text(label, modifier = Modifier.weight(1f))
+        Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
+@Composable
+private fun PeerList(peers: List<String>) {
+    if (peers.isEmpty()) return
+    Text("Geräte (${peers.size})", style = MaterialTheme.typography.titleSmall)
+    peers.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
+}

@@ -69,7 +69,10 @@ import de.libf.kordbook.ui.components.ChordProViewer
 import de.libf.kordbook.ui.components.ChordsFontFamily
 import de.libf.kordbook.ui.components.FavoriteControl
 import de.libf.kordbook.ui.components.FontSizeControl
+import de.libf.kordbook.ui.components.LineMap
 import de.libf.kordbook.ui.components.RelatedItem
+import de.libf.kordbook.ui.components.SyncControls
+import de.libf.kordbook.ui.components.syncedPlayback
 import de.libf.kordbook.ui.components.TransposeControls
 import de.libf.kordbook.ui.components.VersionItem
 import de.libf.kordbook.ui.viewmodel.ChordDisplayViewModel
@@ -113,8 +116,11 @@ fun ChordsScreen(
     val sheetState = rememberModalBottomSheetState()
     val lazyListState = rememberLazyListState()
 
-    LaunchedEffect(key1 = autoScrollSpeed.value, key2 = autoScrollEnabled.value) {
-        if (autoScrollEnabled.value) {
+    val lineMap = remember(chords) { LineMap.identity(chords.chords) }
+    val runsAutoScroll by syncedPlayback(chords.url, lineMap, lazyListState, transposing, autoScrollSpeed)
+
+    LaunchedEffect(autoScrollSpeed.value, autoScrollEnabled.value, runsAutoScroll) {
+        if (autoScrollEnabled.value && runsAutoScroll) {
             coroutineScope {
                 while (isActive) {
                     delay(50)
@@ -126,7 +132,8 @@ fun ChordsScreen(
 
 
     LaunchedEffect(null) {
-        viewModel.fetchChords(url, findBest)
+        // Already shown when opened by another device
+        if (chords.url != url) viewModel.fetchChords(url, findBest)
     }
 
     LaunchedEffect(maxCharsPerLine, chords) {
@@ -340,6 +347,8 @@ fun BottomControlPane(
 
             Spacer(Modifier.weight(1f))
 
+            SyncControls()
+
             FavoriteControl(
                 currentChordsSaved = chordsSaved,
                 onSaveChordsClicked = onSaveChordsClicked,
@@ -457,6 +466,8 @@ fun SideControlPane(
             currentChordsSaved = chordsSaved,
             onSaveChordsClicked = onSaveChordsClicked,
         )
+
+        SyncControls()
     }
 }
 
