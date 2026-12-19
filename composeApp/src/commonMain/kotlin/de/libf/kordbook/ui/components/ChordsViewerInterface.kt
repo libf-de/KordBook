@@ -1,5 +1,6 @@
 package de.libf.kordbook.ui.components
 
+import de.libf.kordbook.data.sync.transposeChord
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
@@ -171,30 +172,4 @@ data class MetaBoxEnv(
             )
         }
     }
-}
-
-fun transposeChord(chord: String, transposeBy: Int): String {
-    if(chord.contains("/")) {
-        return chord.split("/").joinToString("/") { transposeChord(it, transposeBy) }
-    }
-    if(transposeBy != 0) {
-        print("Transposing $chord by $transposeBy to...")
-    }
-    val noteRegex = Regex("([A-H][b#]?)")
-    val baseNote = noteRegex.find(chord)?.value ?: return chord
-    val notesUS = listOf("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
-    val notesDE = listOf("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "H")
-    val notes = if (baseNote.startsWith("H")) notesDE else notesUS
-    val index = notes.indexOf(baseNote)
-    if (index == -1) {
-        // Unbekannter Akkord, gebe ihn unverändert zurück
-        println("unknown chord $ :(")
-        return chord
-    }
-    val transposedIndex = (index + transposeBy + 12) % 12
-    val targetChord = chord.replace(noteRegex, notes[transposedIndex])
-    if(transposeBy != 0) {
-        println("-> ${targetChord}")
-    }
-    return targetChord
 }

@@ -110,6 +110,8 @@ fun DefaultComposable() {
 
     // Another device switched the song while this one shows the list: open it here too.
     val sync: SyncManager = koinInject()
+    val currentEntry by navController.currentBackStackEntryAsState()
+    val onList = currentEntry?.destination?.route == ROUTES.LIST
     val viewOnly by sync.viewOnly.collectAsState()
     LaunchedEffect(onList, viewOnly) {
         if (!onList) return@LaunchedEffect
@@ -120,7 +122,6 @@ fun DefaultComposable() {
             return@LaunchedEffect
         }
         sync.remoteSongOpened.collect { navController.navigate(ROUTES.chord(it.url, best = false)) }
-    }
     }
 
     Scaffold { _ ->

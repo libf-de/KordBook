@@ -12,6 +12,8 @@ plugins {
     alias(libs.plugins.kotlinx.serialization)
 }
 
+val webViewerGenDir = layout.buildDirectory.dir("generated/webviewer/kotlin")
+
 kotlin {
     androidTarget {
         compilerOptions {
@@ -78,7 +80,12 @@ kotlin {
             implementation(libs.kotlin.test)
         }
 
+        commonMain {
+            kotlin.srcDir(webViewerGenDir)
+        }
+
         commonMain.dependencies {
+            api(project(":syncProtocol"))
             implementation(compose.runtime)
             implementation(compose.foundation)
             implementation(compose.material3)
@@ -200,3 +207,59 @@ sqldelight {
         }
     }
 }
+
+// Embeds the web viewer (index.html + viewer.js) into a Kotlin source so the master can serve it.
+abstract class GenerateWebViewerAssets : DefaultTask() {
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val distDir: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val outDir: DirectoryProperty
+
+    private fun literal(text: String): String {
+        val chunks = text.chunked(20000).joinToString(",\n        ") { chunk ->
+            val sb = StringBuilder("\"")
+            for (c in chunk) when (c) {
+                '\\' -> sb.append("\\\\")
+                '"' -> sb.append("\\\"")
+                '$' -> sb.append("\\$")
+                '\n' -> sb.append("\\n")
+                '\r' -> sb.append("\\r")
+                '\t' -> sb.append("\\t")
+                else -> if (c.code < 32 || c.code > 126) sb.append("\\u%04x".format(c.code)) else sb.append(c)
+            }
+            sb.append('"').toString()
+        }
+        return "listOf(\n        $chunks\n    ).joinToString(\"\")"
+    }
+
+    @TaskAction
+    fun generate() {
+        val dir = distDir.get().asFile
+        val html = dir.resolve("index.html").readText()
+        val js = dir.resolve("viewer.js").readText()
+        val target = outDir.get().asFile.resolve("de/libf/kordbook/data/sync")
+        target.mkdirs()
+        target.resolve("WebViewerAssets.kt").writeText(
+            "package de.libf.kordbook.data.sync\n\n" +
+                "internal object WebViewerAssets {\n" +
+                "    val indexHtml: String = ${literal(html)}\n\n" +
+                "    val viewerJs: String = ${literal(js)}\n" +
+                "}\n"
+        )
+    }
+}
+
+val generateWebViewerAssets = tasks.register<GenerateWebViewerAssets>("generateWebViewerAssets") {
+    val dist = project(":webViewer").tasks.named("jsBrowserDistribution")
+    dependsOn(dist)
+    distDir.set(project(":webViewer").layout.buildDirectory.dir("dist/js/productionExecutable"))
+    outDir.set(webViewerGenDir)
+}
+
+// Every task reading commonMain sources (Kotlin compiles of all targets, source jars, ...) needs the generated file.
+tasks.matching {
+    it.name != "generateWebViewerAssets" &&
+        ((it.name.startsWith("compile") && it.name.contains("Kotlin")) || it.name.contains("ourcesJar"))
+}.configureEach { dependsOn(generateWebViewerAssets) }

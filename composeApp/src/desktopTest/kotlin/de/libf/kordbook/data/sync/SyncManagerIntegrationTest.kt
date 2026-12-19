@@ -19,6 +19,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.test.fail
 
 private class FakeLocalOrigin : LocalChordOrigin() {
@@ -91,6 +92,25 @@ class SyncManagerIntegrationTest {
                 master.sync.peers.value.size == 3
         }
         return Triple(master, c1, c2)
+    }
+
+    @Test
+    fun masterServesWebViewer() {
+        val master = node("master")
+        master.sync.startHosting(port)
+        await("hosting") { master.sync.status.value is SyncStatus.Hosting }
+        val http = java.net.http.HttpClient.newHttpClient()
+        fun get(path: String) = http.send(
+            java.net.http.HttpRequest.newBuilder(java.net.URI("http://127.0.0.1:$port$path")).build(),
+            java.net.http.HttpResponse.BodyHandlers.ofString(),
+        )
+        val index = get("/")
+        assertEquals(200, index.statusCode())
+        assertTrue(index.body().contains("viewer.js"))
+        val js = get("/viewer.js")
+        assertEquals(200, js.statusCode())
+        assertTrue(js.body().isNotBlank())
+        assertTrue(js.headers().firstValue("Content-Type").orElse("").contains("javascript"))
     }
 
     @Test

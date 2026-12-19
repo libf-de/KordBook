@@ -111,6 +111,12 @@ fun SyncDialog(onDismiss: () -> Unit) {
                             else s.addresses.joinToString("\n") { "$it:${s.port}" },
                             style = MaterialTheme.typography.bodySmall,
                         )
+                        if (s.addresses.isNotEmpty()) {
+                            Text(
+                                "Web-Viewer: " + s.addresses.joinToString("  ") { "http://$it:${s.port}/" },
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
                         SettingSwitch("Clients dürfen steuern", clientsCanControl) { sync.setClientsCanControl(it) }
                         SettingSwitch("Folgen", following) { sync.setFollowing(it) }
                         PeerList(peers)

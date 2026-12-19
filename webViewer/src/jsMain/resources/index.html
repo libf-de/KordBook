@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KordBook</title>
+<style>
+:root {
+  --bg: #ffffff; --fg: #1c1b1f; --chord-bg: #e8def8; --chord-fg: #21005d;
+  --label-bg: #e0e0e0; --label-fg: #444444; --muted: #666666; --bar: #f3f3f3; --fs: 18px;
+}
+body.dark {
+  --bg: #121212; --fg: #e6e1e5; --chord-bg: #4a4458; --chord-fg: #eaddff;
+  --label-bg: #333333; --label-fg: #cccccc; --muted: #999999; --bar: #1e1e1e;
+}
+html, body { margin: 0; background: var(--bg); color: var(--fg); }
+body { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; font-size: var(--fs); }
+#toolbar { position: fixed; top: 0; right: 0; display: flex; gap: 6px; align-items: center; padding: 6px 8px;
+  background: var(--bar); border-bottom-left-radius: 10px; opacity: 0.9; z-index: 10; font-size: 14px; }
+#toolbar button { font: inherit; background: var(--bg); color: var(--fg); border: 1px solid var(--muted);
+  border-radius: 6px; padding: 2px 8px; cursor: pointer; }
+#dot { width: 10px; height: 10px; border-radius: 50%; background: #c62828; display: inline-block; }
+#dot.ok { background: #2e7d32; }
+#content { padding: 50vh 16px; max-width: 100ch; margin: 0 auto; }
+#empty { color: var(--muted); text-align: center; }
+.artist { color: var(--muted); }
+.title { font-weight: bold; font-size: 1.4em; margin-bottom: 0.6em; }
+.line { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 1.5em; line-height: 1.7; }
+.ch { background: var(--chord-bg); color: var(--chord-fg); font-weight: bold; border-radius: 6px; padding: 0 5px; }
+.label { background: var(--label-bg); color: var(--label-fg); border-radius: 6px; padding: 0 6px; font-size: 0.8em; }
+.cp { display: inline-flex; flex-direction: column; vertical-align: top; }
+.cp .ch { align-self: flex-start; }
+.cp .tx { white-space: pre; }
+</style>
+</head>
+<body>
+<div id="toolbar">
+  <button id="smaller">A-</button><button id="bigger">A+</button><button id="theme">&#9728;/&#9790;</button>
+  <span id="dot" title="disconnected"></span>
+</div>
+<div id="content"><div id="empty">Waiting for song...</div></div>
+<script src="viewer.js"></script>
+</body>
+</html>

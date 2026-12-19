@@ -5,10 +5,14 @@ import de.libf.kordbook.data.repository.ChordsRepository
 import io.github.aakira.napier.Napier
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.websocket.webSocket
+import io.ktor.server.application.call
 import io.ktor.server.application.install
 import io.ktor.server.engine.ApplicationEngine
 import io.ktor.server.engine.embeddedServer
+import io.ktor.server.response.respondText
+import io.ktor.server.routing.get
 import io.ktor.server.routing.routing
+import io.ktor.http.ContentType
 import io.ktor.server.websocket.DefaultWebSocketServerSession
 import io.ktor.server.websocket.webSocket
 import io.ktor.websocket.Frame
@@ -169,6 +173,8 @@ class SyncManager(
                     timeoutMillis = 15_000
                 }
                 routing {
+                    get("/") { call.respondText(WebViewerAssets.indexHtml, ContentType.Text.Html) }
+                    get("/viewer.js") { call.respondText(WebViewerAssets.viewerJs, ContentType.Application.JavaScript) }
                     webSocket(SYNC_WS_PATH) { handleClient(this) }
                 }
             }.start(wait = false)
