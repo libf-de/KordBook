@@ -19,6 +19,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -123,6 +126,8 @@ fun SettingsDialog(onDismiss: () -> Unit) {
                 SectionTitle("Darstellung")
                 ThemeModeSelector()
                 Divider()
+                ShortcutOverview()
+                Divider()
                 SectionTitle("Geräte synchronisieren")
                 when (val s = status) {
                     SyncStatus.Off, is SyncStatus.Failed -> {
@@ -188,6 +193,51 @@ fun SettingsDialog(onDismiss: () -> Unit) {
 @Composable
 private fun SectionTitle(text: String) {
     Text(text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+}
+
+/** Keys handled in the song view, see ChordsScreen.onKey and DesktopChordScreen.handleKeypress. */
+private val SHORTCUTS = listOf(
+    "Leertaste" to "Auto-Scroll an/aus",
+    "+  oder  ]" to "Scroll-Tempo schneller",
+    "−  oder  /" to "Scroll-Tempo langsamer",
+    "↓  oder  S" to "Nach unten scrollen (halten)",
+    "↑  oder  W" to "Nach oben scrollen (halten)",
+    "Bild ↑ / Bild ↓" to "Seitenweise scrollen (Mobil)",
+    "U" to "Transponieren +1",
+    "I" to "Transponieren −1",
+    "\\" to "Seitenleiste ein/aus (Desktop)",
+)
+
+@Composable
+private fun ShortcutOverview() {
+    var expanded by remember { mutableStateOf(false) }
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { expanded = !expanded },
+    ) {
+        Box(Modifier.weight(1f)) { SectionTitle("Tastenkürzel") }
+        Icon(
+            if (expanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+            contentDescription = if (expanded) "Zuklappen" else "Aufklappen",
+        )
+    }
+    AnimatedVisibility(expanded) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            SHORTCUTS.forEach { (keys, action) ->
+                Row {
+                    Text(
+                        keys,
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.width(120.dp),
+                    )
+                    Text(action, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
