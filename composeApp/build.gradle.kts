@@ -105,6 +105,7 @@ kotlin {
             implementation(compose.components.resources)
 
             implementation(libs.appdirs)
+            implementation(libs.qrose)
 
             // Sqldelight coroutines extension
             implementation(libs.sqldelight.coroutines)

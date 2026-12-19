@@ -1,5 +1,9 @@
 package de.libf.kordbook.ui.components
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
+import io.github.alexzhirkevich.qrose.rememberQrCodePainter
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -19,6 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.QrCode
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.animation.AnimatedVisibility
@@ -34,6 +39,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Divider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -149,10 +155,7 @@ fun SettingsDialog(onDismiss: () -> Unit) {
                             style = MaterialTheme.typography.bodySmall,
                         )
                         if (s.addresses.isNotEmpty()) {
-                            Text(
-                                "Web-Viewer: " + s.addresses.joinToString("  ") { "http://$it:${s.port}/" },
-                                style = MaterialTheme.typography.bodySmall,
-                            )
+                            WebViewerUrls(s.addresses.map { "http://$it:${s.port}/" })
                         }
                         SettingSwitch("Clients dürfen steuern", clientsCanControl) { sync.setClientsCanControl(it) }
                         SettingSwitch("Folgen", following) { sync.setFollowing(it) }
@@ -188,6 +191,38 @@ fun SettingsDialog(onDismiss: () -> Unit) {
             }
         }
     )
+}
+
+@Composable
+private fun WebViewerUrls(urls: List<String>) {
+    var visible by remember { mutableStateOf(false) }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            "Web-Viewer: " + urls.joinToString("  "),
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.weight(1f),
+        )
+        IconButton(onClick = { visible = !visible }) {
+            Icon(Icons.Rounded.QrCode, contentDescription = if (visible) "QR-Code ausblenden" else "QR-Code anzeigen")
+        }
+    }
+    AnimatedVisibility(visible) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            urls.forEach { url ->
+                // White quiet zone so the code stays scannable in dark mode
+                Image(
+                    painter = rememberQrCodePainter(url),
+                    contentDescription = "QR-Code für $url",
+                    modifier = Modifier.size(200.dp).background(Color.White).padding(12.dp),
+                )
+                Text(url, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
 }
 
 @Composable
