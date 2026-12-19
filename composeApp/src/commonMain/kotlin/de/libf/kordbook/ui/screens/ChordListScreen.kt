@@ -86,7 +86,8 @@ fun ChordListScreen(
         onQueryChanged = viewModel::updateSearchSuggestions,
         suggestions = searchSuggestions,
         onSearch = { viewModel.setSearchQuery(it); true },
-        isLoading = listLoading
+        isLoading = listLoading,
+        actions = { SyncControls() },
     )
 
 
@@ -120,7 +121,6 @@ fun ChordListScreen(
                     }
                 },
                 actions = {
-                    SyncControls()
                     if (isSearchActive) {
                         IconButton(onClick = { isSearchActive = false }) {
                             Icon(Icons.Filled.Close, contentDescription = "Schließen")

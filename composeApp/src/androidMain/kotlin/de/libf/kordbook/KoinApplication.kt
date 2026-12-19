@@ -6,7 +6,9 @@ import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import commonModule
 import de.libf.kordbook.data.ChordsDatabase
 import de.libf.kordbook.data.sync.AndroidServiceDiscovery
+import de.libf.kordbook.data.sync.AndroidKeyValueStore
 import de.libf.kordbook.data.sync.ServiceDiscovery
+import de.libf.kordbook.data.sync.KeyValueStore
 import de.libf.kordbook.data.tools.AndroidMd5
 import de.libf.kordbook.data.tools.Md5
 import org.koin.android.ext.koin.androidContext
@@ -22,6 +24,7 @@ class KoinApplication : Application() {
 
         single<Md5> { AndroidMd5() }
         single<ServiceDiscovery> { AndroidServiceDiscovery(androidContext()) }
+        single<KeyValueStore> { AndroidKeyValueStore(androidContext()) }
     }
 
     override fun onCreate() {

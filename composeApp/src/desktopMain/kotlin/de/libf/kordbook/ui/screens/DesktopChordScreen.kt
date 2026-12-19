@@ -256,7 +256,8 @@ fun DesktopChordScreen(
                 onQueryChanged = viewModel::updateSearchSuggestions,
                 suggestions = searchSuggestions,
                 onSearch = { viewModel.setSearchQuery(it); true },
-                isLoading = listLoading
+                isLoading = listLoading,
+                actions = { SyncControls() },
             )
 
             Column(
@@ -308,6 +309,7 @@ fun DesktopChordScreen(
                 currentChordsSaved = chordsSaved,
                 expanded = sidebarExpanded,
                 viewOnly = viewOnly,
+                showSyncControls = viewOnly || !songListExpanded,
             )
         }
     }
@@ -357,6 +359,8 @@ fun ChordViewSidebar(
     modifier: Modifier,
     currentChordsSaved: Boolean?,
     viewOnly: Boolean = false,
+    /** Normally the sync button sits in the song list's search bar; shown here while that list is hidden. */
+    showSyncControls: Boolean = false,
     onChordSelected: (SearchResult, Boolean) -> Unit = { _, _ -> },
     onSaveChordsClicked: () -> Unit = {},
     onDeleteChordsClicked: () -> Unit = {},
@@ -398,7 +402,7 @@ fun ChordViewSidebar(
 
                 if(!expanded.value) return@Column;
 
-                SyncControls(modifier = Modifier.align(Alignment.End))
+                if (showSyncControls) SyncControls(modifier = Modifier.align(Alignment.End))
 
 
                 SidebarControls(

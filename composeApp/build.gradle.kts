@@ -64,6 +64,16 @@ kotlin {
             dependencies {
                 implementation(compose.desktop.currentOs)
 
+                // `-PallDesktopPlatforms` bundles the native UI libraries of every OS, so the
+                // uber JAR (packageUberJarForCurrentOS) runs on Linux, Windows and macOS.
+                if (project.hasProperty("allDesktopPlatforms")) {
+                    implementation(compose.desktop.linux_x64)
+                    implementation(compose.desktop.linux_arm64)
+                    implementation(compose.desktop.windows_x64)
+                    implementation(compose.desktop.macos_x64)
+                    implementation(compose.desktop.macos_arm64)
+                }
+
                 // Provides Dispatchers.Main (Swing event thread) required by
                 // androidx.lifecycle viewModelScope on desktop.
                 implementation(libs.kotlinx.coroutines.swing)

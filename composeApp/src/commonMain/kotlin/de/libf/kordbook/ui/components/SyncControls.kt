@@ -1,6 +1,13 @@
 package de.libf.kordbook.ui.components
 
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,10 +21,7 @@ import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Divider
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -41,36 +45,46 @@ import de.libf.kordbook.data.sync.SyncManager
 import de.libf.kordbook.data.sync.SyncStatus
 import org.koin.compose.koinInject
 
-/** Sync button (opens [SyncDialog]) plus, while connected, a chip to pause following. */
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Sync button: a tap opens [SyncDialog], a long press pauses or resumes following while connected.
+ * Tinted primary while linked, error while following is paused or the connection is down.
+ */
 @Composable
 fun SyncControls(modifier: Modifier = Modifier) {
     val sync: SyncManager = koinInject()
     val status by sync.status.collectAsState()
     val following by sync.following.collectAsState()
     var dialogOpen by remember { mutableStateOf(false) }
+    val haptics = LocalHapticFeedback.current
 
     val active = status is SyncStatus.Hosting || status is SyncStatus.Connected
 
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        if (active) {
-            FilterChip(
-                selected = following,
-                onClick = { sync.setFollowing(!following) },
-                label = { Text(if (following) "Folgen" else "Frei") },
-            )
-        }
-        IconButton(onClick = { dialogOpen = true }) {
-            Icon(
-                Icons.Rounded.Share,
-                contentDescription = "Sync",
-                tint = when (status) {
-                    is SyncStatus.Hosting, is SyncStatus.Connected -> MaterialTheme.colorScheme.primary
-                    is SyncStatus.Connecting, is SyncStatus.Failed -> MaterialTheme.colorScheme.error
-                    SyncStatus.Off -> LocalContentColor.current
-                }
-            )
-        }
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .combinedClickable(
+                onClick = { dialogOpen = true },
+                onLongClick = {
+                    if (active) {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        sync.setFollowing(!following)
+                    }
+                },
+                onLongClickLabel = if (following) "Folgen pausieren" else "Wieder folgen",
+            ),
+    ) {
+        Icon(
+            Icons.Rounded.Share,
+            contentDescription = if (active && !following) "Sync (Folgen pausiert)" else "Sync",
+            tint = when {
+                active && !following -> MaterialTheme.colorScheme.error
+                active -> MaterialTheme.colorScheme.primary
+                status is SyncStatus.Connecting || status is SyncStatus.Failed -> MaterialTheme.colorScheme.error
+                else -> LocalContentColor.current
+            }
+        )
     }
 
     if (dialogOpen) {

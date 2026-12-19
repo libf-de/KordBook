@@ -30,24 +30,48 @@ import kotlin.math.floor
 private const val HEADER_ITEMS = 2
 
 /**
- * Maps displayed lines to source lines. A source line may be shown as several lines when a device wraps long
- * lines; positions are exchanged in source lines so they mean the same on every device.
+ * Maps displayed lines to source lines. Devices wrap long lines differently, so positions are exchanged in source
+ * lines. The song is split into blocks of [Block.sources] source lines shown as [Block.lines] displayed lines
+ * (e.g. a chord line plus its lyrics wrapped together); within a block the position is spread linearly.
  */
-class LineMap private constructor(
-    private val sourceOfLine: IntArray,
-    private val partOfLine: IntArray,
-    private val partsOfSource: IntArray,
-    private val firstLineOfSource: IntArray,
-) {
+class LineMap private constructor(private val blocks: List<Block>) {
+    data class Block(val sources: Int, val lines: Int)
+
+    private val firstSource = IntArray(blocks.size)
+    private val firstLine = IntArray(blocks.size)
+    private val sourceCount: Int
+    private val lineCount: Int
+    private val blockOfSource: IntArray
+    private val blockOfLine: IntArray
+
+    init {
+        var source = 0
+        var line = 0
+        blocks.forEachIndexed { i, b ->
+            firstSource[i] = source
+            firstLine[i] = line
+            source += b.sources
+            line += b.lines
+        }
+        sourceCount = source
+        lineCount = line
+        blockOfSource = IntArray(sourceCount)
+        blockOfLine = IntArray(lineCount)
+        blocks.forEachIndexed { i, b ->
+            repeat(b.sources) { blockOfSource[firstSource[i] + it] = i }
+            repeat(b.lines) { blockOfLine[firstLine[i] + it] = i }
+        }
+    }
+
     /** Displayed item index plus fraction of that item -> source position. */
     fun toSource(item: Int, fraction: Float): Float {
         val line = item - HEADER_ITEMS
         return when {
             line < 0 -> line + fraction
-            line >= sourceOfLine.size -> partsOfSource.size + (line - sourceOfLine.size) + fraction
+            line >= lineCount -> sourceCount + (line - lineCount) + fraction
             else -> {
-                val source = sourceOfLine[line]
-                source + (partOfLine[line] + fraction) / partsOfSource[source]
+                val b = blockOfLine[line]
+                firstSource[b] + (line - firstLine[b] + fraction) * blocks[b].sources / blocks[b].lines
             }
         }
     }
@@ -55,34 +79,21 @@ class LineMap private constructor(
     /** Source position -> displayed item index plus fraction of that item. */
     fun toItem(position: Float): Pair<Int, Float> {
         val source = floor(position).toInt()
-        val fraction = position - source
-        if (source < 0 || source >= partsOfSource.size) {
-            val line = if (source < 0) source else sourceOfLine.size + (source - partsOfSource.size)
-            return (line + HEADER_ITEMS).coerceAtLeast(0) to fraction
+        if (source < 0 || source >= sourceCount) {
+            val line = if (source < 0) source else lineCount + (source - sourceCount)
+            return (line + HEADER_ITEMS).coerceAtLeast(0) to (position - source)
         }
-        val parts = partsOfSource[source]
-        val part = floor(fraction * parts).toInt().coerceIn(0, parts - 1)
-        return (firstLineOfSource[source] + part + HEADER_ITEMS) to (fraction * parts - part)
+        val b = blockOfSource[source]
+        val local = (position - firstSource[b]) * blocks[b].lines / blocks[b].sources
+        val line = floor(local).toInt().coerceIn(0, blocks[b].lines - 1)
+        return (firstLine[b] + line + HEADER_ITEMS) to (local - line)
     }
 
     companion object {
+        fun fromBlocks(blocks: List<Block>): LineMap = LineMap(blocks)
+
         /** [parts] holds, per source line, the number of displayed lines it was wrapped into. */
-        fun fromParts(parts: List<Int>): LineMap {
-            val total = parts.sum()
-            val sourceOfLine = IntArray(total)
-            val partOfLine = IntArray(total)
-            val firstLineOfSource = IntArray(parts.size)
-            var line = 0
-            parts.forEachIndexed { source, count ->
-                firstLineOfSource[source] = line
-                repeat(count) { part ->
-                    sourceOfLine[line] = source
-                    partOfLine[line] = part
-                    line++
-                }
-            }
-            return LineMap(sourceOfLine, partOfLine, parts.toIntArray(), firstLineOfSource)
-        }
+        fun fromParts(parts: List<Int>): LineMap = LineMap(parts.map { Block(1, it) })
 
         fun identity(text: String?): LineMap = fromParts(List((text ?: "").split("\n").size) { 1 })
     }

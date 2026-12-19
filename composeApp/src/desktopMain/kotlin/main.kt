@@ -12,7 +12,9 @@ import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import ca.gosyer.appdirs.AppDirs
 import de.libf.kordbook.data.ChordsDatabase
 import de.libf.kordbook.data.sync.JvmServiceDiscovery
+import de.libf.kordbook.data.sync.JvmKeyValueStore
 import de.libf.kordbook.data.sync.ServiceDiscovery
+import de.libf.kordbook.data.sync.KeyValueStore
 import de.libf.kordbook.data.tools.JvmMd5
 import de.libf.kordbook.data.tools.KeyEventDispatcher
 import de.libf.kordbook.data.tools.Md5
@@ -36,6 +38,7 @@ import de.libf.kordbook.resources.icon
 val desktopModule = module {
     single<Md5> { JvmMd5() }
     single<ServiceDiscovery> { JvmServiceDiscovery() }
+    single<KeyValueStore> { JvmKeyValueStore() }
     single<SqlDriver> {
         val appDirs = AppDirs("KordBook")
 

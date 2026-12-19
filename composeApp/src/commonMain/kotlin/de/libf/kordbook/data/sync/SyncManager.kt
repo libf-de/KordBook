@@ -65,6 +65,7 @@ sealed interface SyncStatus {
 class SyncManager(
     private val repo: ChordsRepository,
     private val discovery: ServiceDiscovery,
+    private val settings: KeyValueStore = InMemoryKeyValueStore(),
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -123,6 +124,17 @@ class SyncManager(
     private val clientOutgoing = Channel<SyncMessage>(Channel.UNLIMITED)
 
     init {
+        // Resume the role from the last run, so a restarted device rejoins on its own.
+        when (settings.get(KEY_ROLE)) {
+            ROLE_MASTER -> {
+                _clientsCanControl.value = settings.get(KEY_CLIENTS_CAN_CONTROL) != "false"
+                startHosting(settings.get(KEY_PORT)?.toIntOrNull() ?: SYNC_DEFAULT_PORT)
+            }
+            ROLE_CLIENT -> settings.get(KEY_HOST)?.let { host ->
+                connect(host, settings.get(KEY_PORT)?.toIntOrNull() ?: SYNC_DEFAULT_PORT)
+            }
+        }
+
         scope.launch {
             repo.chordsToDisplay.collect { chords ->
                 if (chords.url.isNotEmpty() && chords.url != _shared.value.song?.url) {
@@ -159,11 +171,13 @@ class SyncManager(
     fun setClientsCanControl(allowed: Boolean) {
         if (_status.value !is SyncStatus.Hosting) return
         _clientsCanControl.value = allowed
+        settings.set(KEY_CLIENTS_CAN_CONTROL, allowed.toString())
         scope.launch { stateMutex.withLock { broadcast(SyncMessage.Permissions(allowed)) } }
     }
 
     fun startHosting(port: Int = SYNC_DEFAULT_PORT) {
-        stop()
+        shutdown()
+        remember(ROLE_MASTER, host = null, port = port)
         val current = repo.chordsToDisplay.value
         _shared.value = SessionState(song = current.takeIf { it.url.isNotEmpty() }?.toSyncSong())
         try {
@@ -189,12 +203,28 @@ class SyncManager(
     }
 
     fun connect(host: String, port: Int = SYNC_DEFAULT_PORT) {
-        stop()
+        shutdown()
+        remember(ROLE_CLIENT, host, port)
         _clientsCanControl.value = true
         clientJob = scope.launch { runClient(host, port) }
     }
 
+    /** Ends hosting or the connection on purpose, so it is not resumed on the next start. */
     fun stop() {
+        shutdown()
+        remember(role = null, host = null, port = null)
+    }
+
+    /** Simulates the app being closed: stops everything but keeps the remembered role. */
+    internal fun shutdownForTest() = shutdown()
+
+    private fun remember(role: String?, host: String?, port: Int?) {
+        settings.set(KEY_ROLE, role)
+        settings.set(KEY_HOST, host)
+        settings.set(KEY_PORT, port?.toString())
+    }
+
+    private fun shutdown() {
         clientJob?.cancel()
         clientJob = null
         server?.let { srv ->
@@ -369,5 +399,14 @@ class SyncManager(
     } catch (e: Exception) {
         Napier.w("Invalid sync message: ${e.message}")
         null
+    }
+
+    private companion object {
+        const val KEY_ROLE = "sync.role"
+        const val KEY_HOST = "sync.host"
+        const val KEY_PORT = "sync.port"
+        const val KEY_CLIENTS_CAN_CONTROL = "sync.clientsCanControl"
+        const val ROLE_MASTER = "master"
+        const val ROLE_CLIENT = "client"
     }
 }

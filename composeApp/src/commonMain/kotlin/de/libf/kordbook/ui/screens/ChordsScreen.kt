@@ -70,7 +70,7 @@ import de.libf.kordbook.ui.components.ChordsFontFamily
 import de.libf.kordbook.ui.components.FavoriteControl
 import de.libf.kordbook.ui.components.FontSizeControl
 import de.libf.kordbook.data.sync.SyncManager
-import de.libf.kordbook.ui.components.LineMap
+import de.libf.kordbook.ui.components.wrapChords
 import de.libf.kordbook.ui.components.RelatedItem
 import de.libf.kordbook.ui.components.SyncControls
 import de.libf.kordbook.ui.components.syncedPlayback
@@ -110,7 +110,6 @@ fun ChordsScreen(
     val transposing = remember { mutableStateOf(0) }
     val fontSizeSp = remember { mutableStateOf(16) }
     var maxCharsPerLine by remember { mutableStateOf(9999) }
-    var wrappedChords by remember { mutableStateOf(Chords.EMPTY) }
 
     var isLandscape by remember { mutableStateOf(false) }
 
@@ -118,7 +117,12 @@ fun ChordsScreen(
     val lazyListState = rememberLazyListState()
 
     val viewOnly by koinInject<SyncManager>().viewOnly.collectAsStateWithLifecycle()
-    val lineMap = remember(chords) { LineMap.identity(chords.chords) }
+    val wrapped = remember(chords, maxCharsPerLine) {
+        // One column of slack for the chord boxes' padding.
+        wrapChords(chords.chords, chords.format, maxCharsPerLine - 1)
+    }
+    val wrappedChords = remember(wrapped) { chords.copy(chords = wrapped.text) }
+    val lineMap = wrapped.lineMap
     val runsAutoScroll by syncedPlayback(chords.url, lineMap, lazyListState, transposing, autoScrollSpeed)
 
     LaunchedEffect(autoScrollSpeed.value, autoScrollEnabled.value, runsAutoScroll) {
@@ -138,11 +142,6 @@ fun ChordsScreen(
         if (chords.url != url) viewModel.fetchChords(url, findBest)
     }
 
-    LaunchedEffect(maxCharsPerLine, chords) {
-        wrappedChords = chords.copy(
-            chords = chords.chords?.ensureLineLength(maxCharsPerLine)
-        )
-    }
 
     Box(
         modifier = Modifier.fillMaxSize(),
@@ -156,7 +155,7 @@ fun ChordsScreen(
             }
         )
 
-        chords.Viewer(
+        wrappedChords.Viewer(
             lazyListState = lazyListState,
             transposeBy = transposing.value,
             fontSize = fontSizeSp.value,
@@ -484,32 +483,6 @@ fun SideControlPane(
 
         SyncControls()
     }
-}
-
-private fun String?.ensureLineLength(maxCharsPerLine: Int): String? {
-    fun procLine(line: String, maxCharsPerLine: Int): String {
-        if(line.length <= maxCharsPerLine) return line
-
-        val chordsExtraChars = Regex("""\[[^\]]+\]""").findAll(line).sumOf { it.value.length }
-        // Berechne den Startindex für die Suche
-        val startIndex = maxCharsPerLine + chordsExtraChars
-
-        // Suche das letzte Leerzeichen vor dem startIndex
-        for (i in startIndex.coerceAtMost(line.length-1) downTo 0) {
-            if (line[i] == ' ') {
-                return line.substring(0, i) + "\n" + procLine(line.substring(i + 1), maxCharsPerLine)
-            }
-        }
-
-        return line.substring(0, maxCharsPerLine) + "\n" + procLine(line.substring(maxCharsPerLine), maxCharsPerLine)
-    }
-
-
-
-    if (this == null) { println("[ELL] input is null"); return null }
-    if (this.length <= maxCharsPerLine) { println("[ELL] ${this} is not too long ($maxCharsPerLine)"); return this }
-
-    return this.split("\n").map { procLine(it, maxCharsPerLine) }.joinToString("\n")
 }
 
 @Composable

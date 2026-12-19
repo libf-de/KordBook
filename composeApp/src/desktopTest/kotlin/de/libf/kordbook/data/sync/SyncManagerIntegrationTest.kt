@@ -173,4 +173,35 @@ class SyncManagerIntegrationTest {
         await("peers back to 2") { master.sync.peers.value.size == 2 }
         c1.sync.status.value.let { assertEquals(SyncStatus.Off, it) }
     }
+
+    private fun nodeWith(name: String, store: KeyValueStore): Node {
+        val repo = ChordsRepository()
+        return Node(repo, SyncManager(repo, NamedDiscovery(name), store)).also { nodes += it }
+    }
+
+    @Test
+    fun rolesAreResumedAfterRestart() {
+        val masterStore = InMemoryKeyValueStore()
+        val clientStore = InMemoryKeyValueStore()
+        val master = nodeWith("Master", masterStore)
+        master.sync.startHosting(port)
+        master.sync.setClientsCanControl(false)
+        val client = nodeWith("Client", clientStore)
+        client.sync.connect("127.0.0.1", port)
+        await("client connected") { client.sync.status.value is SyncStatus.Connected }
+
+        // "Restart" both devices with their stored settings.
+        master.sync.shutdownForTest()
+        client.sync.shutdownForTest()
+        val master2 = nodeWith("Master", masterStore)
+        val client2 = nodeWith("Client", clientStore)
+        await("master resumed") { master2.sync.status.value is SyncStatus.Hosting }
+        assertEquals(false, master2.sync.clientsCanControl.value)
+        await("client resumed") { client2.sync.status.value is SyncStatus.Connected }
+
+        // Disconnecting on purpose forgets the master.
+        client2.sync.stop()
+        val client3 = nodeWith("Client", clientStore)
+        assertEquals(SyncStatus.Off, client3.sync.status.value)
+    }
 }

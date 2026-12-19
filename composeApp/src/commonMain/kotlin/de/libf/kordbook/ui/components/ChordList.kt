@@ -17,6 +17,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.SearchBar
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -83,6 +85,8 @@ fun ChordList(
     isLoading: Boolean,
     suggestions: List<SearchResult> = emptyList(),
     fontFamily: ChordsFontFamily = ChordsFontFamily.default,
+    /** Extra buttons at the end of the search bar, hidden while searching. */
+    actions: @Composable () -> Unit = {},
 ) {
     var query by remember { mutableStateOf("") }
     var searchActive by remember { mutableStateOf(false) }
@@ -106,16 +110,19 @@ fun ChordList(
                 LoadingStateIcon(isLoading)
             },
             trailingIcon = {
-                if(query.isNotBlank()) {
-                    IconButton(
-                        onClick = { query = "" },
-                        modifier = Modifier
-                    ) {
-                        Icon(
-                            Icons.Rounded.Clear,
-                            contentDescription = "Search",
-                        )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if(query.isNotBlank()) {
+                        IconButton(
+                            onClick = { query = "" },
+                            modifier = Modifier
+                        ) {
+                            Icon(
+                                Icons.Rounded.Clear,
+                                contentDescription = "Search",
+                            )
+                        }
                     }
+                    if (!searchActive) actions()
                 }
             }
         ) {

@@ -16,6 +16,8 @@ import de.libf.kordbook.data.model.LocalChordOrigin
 import de.libf.kordbook.data.repository.ChordsRepository
 import de.libf.kordbook.data.sources.local.SqlDataStore
 import de.libf.kordbook.data.sources.remote.UltimateGuitarApiFetcher
+import de.libf.kordbook.data.sync.InMemoryKeyValueStore
+import de.libf.kordbook.data.sync.KeyValueStore
 import de.libf.kordbook.data.sync.NoopServiceDiscovery
 import de.libf.kordbook.data.sync.ServiceDiscovery
 import de.libf.kordbook.data.sync.SyncManager
@@ -49,7 +51,13 @@ val commonModule = module {
     singleOf(::ChordsRepository)
     singleOf(::UltimateGuitarApiFetcher)
     singleOf(::ChordDisplayViewModel)
-    single { SyncManager(get(), getOrNull<ServiceDiscovery>() ?: NoopServiceDiscovery) }
+    single {
+        SyncManager(
+            get(),
+            getOrNull<ServiceDiscovery>() ?: NoopServiceDiscovery,
+            getOrNull<KeyValueStore>() ?: InMemoryKeyValueStore(),
+        )
+    }
 
     single {
         ChordsDatabase(
