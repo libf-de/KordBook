@@ -71,6 +71,7 @@ import de.libf.kordbook.resources.martianmono_light
 import de.libf.kordbook.resources.martianmono_medium
 import de.libf.kordbook.resources.martianmono_regular
 import de.libf.kordbook.data.sync.SyncManager
+import de.libf.kordbook.ui.components.autoScroll
 import de.libf.kordbook.ui.components.AutoScrollControl
 import de.libf.kordbook.ui.components.LineMap
 import de.libf.kordbook.ui.components.SyncControls
@@ -226,13 +227,7 @@ fun DesktopChordScreen(
 
     LaunchedEffect(autoScrollSpeed.value, autoScrollEnabled.value, runsAutoScroll) {
         if (autoScrollEnabled.value && runsAutoScroll) {
-            coroutineScope {
-                while (isActive) {
-                    delay(50)
-                    lazyListState.scrollBy(autoScrollSpeed.value)
-                }
-                //autoScrollSpeed.value = 0f
-            }
+            lazyListState.autoScroll { autoScrollSpeed.value }
         }
     }
 

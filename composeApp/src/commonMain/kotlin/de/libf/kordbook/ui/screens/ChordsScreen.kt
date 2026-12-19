@@ -64,6 +64,7 @@ import de.libf.kordbook.data.model.toSearchResults
 import de.libf.kordbook.resources.Res
 import de.libf.kordbook.resources.collapse
 import de.libf.kordbook.resources.expand
+import de.libf.kordbook.ui.components.autoScroll
 import de.libf.kordbook.ui.components.AutoScrollControl
 import de.libf.kordbook.ui.components.ChordProViewer
 import de.libf.kordbook.ui.components.ChordsFontFamily
@@ -139,12 +140,7 @@ fun ChordsScreen(
 
     LaunchedEffect(autoScrollSpeed.value, autoScrollEnabled.value, runsAutoScroll) {
         if (autoScrollEnabled.value && runsAutoScroll) {
-            coroutineScope {
-                while (isActive) {
-                    delay(50)
-                    lazyListState.scrollBy(autoScrollSpeed.value)
-                }
-            }
+            lazyListState.autoScroll { autoScrollSpeed.value }
         }
     }
 
