@@ -10,6 +10,9 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.savedstate.read
 import com.example.compose.AppTheme
+import de.libf.kordbook.data.settings.AppSettings
+import de.libf.kordbook.data.settings.ThemeMode
+import androidx.compose.foundation.isSystemInDarkTheme
 import de.libf.kordbook.data.ChordsDatabase
 import de.libf.kordbook.data.DbChords
 import de.libf.kordbook.data.model.LocalChordOrigin
@@ -51,6 +54,7 @@ val commonModule = module {
     singleOf(::ChordsRepository)
     singleOf(::UltimateGuitarApiFetcher)
     singleOf(::ChordDisplayViewModel)
+    single { AppSettings(getOrNull<KeyValueStore>() ?: InMemoryKeyValueStore()) }
     single {
         SyncManager(
             get(),
@@ -95,7 +99,15 @@ fun BaseApp(mainComposable: @Composable () -> Unit) {
     Napier.base(DebugAntilog())
 
     KoinContext {
-        AppTheme {
+        val settings: AppSettings = koinInject()
+        val themeMode by settings.themeMode.collectAsState()
+        AppTheme(
+            useDarkTheme = when (themeMode) {
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+        ) {
             mainComposable()
         }
     }

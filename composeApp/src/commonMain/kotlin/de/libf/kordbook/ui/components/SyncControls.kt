@@ -18,7 +18,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import de.libf.kordbook.data.settings.AppSettings
+import de.libf.kordbook.data.settings.ThemeMode
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Divider
@@ -47,7 +55,7 @@ import de.libf.kordbook.data.sync.SyncStatus
 import org.koin.compose.koinInject
 
 /**
- * Sync button: a tap opens [SyncDialog], a long press pauses or resumes following while connected.
+ * Settings button: a tap opens [SettingsDialog], a long press pauses or resumes following while connected.
  * Tinted primary while linked, error while following is paused or the connection is down.
  */
 @Composable
@@ -79,8 +87,8 @@ fun SyncControls(modifier: Modifier = Modifier) {
             ),
     ) {
         Icon(
-            Icons.Rounded.Share,
-            contentDescription = if (active && !following) "Sync (Folgen pausiert)" else "Sync",
+            Icons.Rounded.Settings,
+            contentDescription = if (active && !following) "Einstellungen (Folgen pausiert)" else "Einstellungen",
             tint = when {
                 active && !following -> MaterialTheme.colorScheme.error
                 active -> MaterialTheme.colorScheme.primary
@@ -91,12 +99,12 @@ fun SyncControls(modifier: Modifier = Modifier) {
     }
 
     if (dialogOpen) {
-        SyncDialog(onDismiss = { dialogOpen = false })
+        SettingsDialog(onDismiss = { dialogOpen = false })
     }
 }
 
 @Composable
-fun SyncDialog(onDismiss: () -> Unit) {
+fun SettingsDialog(onDismiss: () -> Unit) {
     val sync: SyncManager = koinInject()
     val status by sync.status.collectAsState()
     val following by sync.following.collectAsState()
@@ -105,10 +113,17 @@ fun SyncDialog(onDismiss: () -> Unit) {
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Geräte synchronisieren") },
+        title = { Text("Einstellungen") },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Schließen") } },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+            ) {
+                SectionTitle("Darstellung")
+                ThemeModeSelector()
+                Divider()
+                SectionTitle("Geräte synchronisieren")
                 when (val s = status) {
                     SyncStatus.Off, is SyncStatus.Failed -> {
                         if (s is SyncStatus.Failed) {
@@ -168,6 +183,31 @@ fun SyncDialog(onDismiss: () -> Unit) {
             }
         }
     )
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ThemeModeSelector() {
+    val settings: AppSettings = koinInject()
+    val themeMode by settings.themeMode.collectAsState()
+    val options = listOf(ThemeMode.SYSTEM to "System", ThemeMode.LIGHT to "Hell", ThemeMode.DARK to "Dunkel")
+
+    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+        options.forEachIndexed { index, (mode, label) ->
+            SegmentedButton(
+                selected = themeMode == mode,
+                onClick = { settings.setThemeMode(mode) },
+                shape = SegmentedButtonDefaults.itemShape(index, options.size),
+            ) {
+                Text(label)
+            }
+        }
+    }
 }
 
 @Composable
