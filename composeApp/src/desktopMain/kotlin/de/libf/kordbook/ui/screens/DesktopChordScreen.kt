@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.rounded.KeyboardArrowRight
 import androidx.compose.material3.Divider
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -375,6 +376,11 @@ fun ChordViewSidebar(
         horizontalAlignment = Alignment.End
     ) {
         ElevatedCard(
+            // Default elevated-card container (surfaceContainerLow) is nearly the
+            // background in dark mode; use surfaceVariant so the toolbox stands out.
+            colors = CardDefaults.elevatedCardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            ),
             modifier = Modifier
                 .animateContentSize()
                 .alpha(if(expanded.value) 1.0f else 0.2f)
@@ -508,7 +514,7 @@ private fun SidebarControls(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Noten abspeichern:",
+                    text = "Speichern:",
                     style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.weight(1f),
                 )

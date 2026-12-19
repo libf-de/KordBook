@@ -1,6 +1,9 @@
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.font.FontFamily
 import androidx.navigation.NavType
@@ -108,7 +111,12 @@ fun BaseApp(mainComposable: @Composable () -> Unit) {
                 ThemeMode.DARK -> true
             }
         ) {
-            mainComposable()
+            // Paint the themed background + content color at the root so every entry
+            // point (Android Activity, desktop Window) actually darkens in dark mode,
+            // even screens that don't use a Scaffold (e.g. DesktopChordScreen).
+            Surface(modifier = Modifier.fillMaxSize()) {
+                mainComposable()
+            }
         }
     }
 }
