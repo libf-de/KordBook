@@ -130,14 +130,46 @@ class UltimateGuitarApiFetcher : ChordOrigin, KoinComponent {
 
     /** JSON data classes **/
     @Serializable
-    private data class UGSearch(
-        val tabs: List<UGTab>
-    )
-
-    @Serializable
     private data class UGSuggestions(
         val suggestions: List<String>
     )
+
+    /**
+     * Response of `tab/search?...&display_songs=1`: results grouped by song.
+     *
+     * Unlike the flat `display_songs=0` list, this includes *every* matching song
+     * (also those with an official version, e.g. KitschKrieg - Gut Genug), but the
+     * entries only carry a `song_id`, not an individual tab id/type. The concrete
+     * tabs for a song are resolved separately via [resolveBestChordsTabId].
+     */
+    @Serializable
+    private data class UGGroupedSearch(
+        val tabs: List<UGSongGroup>
+    )
+
+    @Serializable
+    private data class UGSongGroup(
+        val song_id: Int? = null,
+        val song_name: String,
+        val artist_id: Int,
+        val artist_name: String,
+        val tabs_count: Int? = null,
+        val has_official: Boolean = false
+    )
+
+    /**
+     * Response of the `tab/explore?...&song_id[]=<id>` call that lists the actual
+     * tabs (with id + type) belonging to a single song.
+     */
+    @Serializable
+    private data class UGExplore(
+        val data: UGExploreData
+    ) {
+        @Serializable
+        internal data class UGExploreData(
+            val tabs: List<UGTab>
+        )
+    }
 
     @Serializable
     private data class UGTab(
@@ -239,12 +271,30 @@ class UltimateGuitarApiFetcher : ChordOrigin, KoinComponent {
     /**
      * Fetches a song by its URL.
      *
+     * Two URL schemes are supported:
+     * - `UG::<tabId>`     – a concrete tab, fetched directly.
+     * - `UGSONG::<songId>` – a song (from a grouped search result); its best
+     *   "Chords" version is resolved first, then fetched.
+     *
      * @param url The URL of the song.
-     * @return The fetched Chords object, or null if the URL does not start with "UG::".
+     * @return The fetched Chords object, or null if the URL scheme is unknown or
+     *         the song has no chords version.
      */
     override suspend fun fetchSongByUrl(url: String): Chords? {
-        if(!url.startsWith("UG::")) return null
-        val id = url.removePrefix("UG::")
+        val tabId = when {
+            url.startsWith("UG::") -> url.removePrefix("UG::")
+            url.startsWith("UGSONG::") -> resolveBestChordsTabId(url.removePrefix("UGSONG::"))
+                ?: return null
+            else -> return null
+        }
+
+        return fetchTabById(tabId)
+    }
+
+    /**
+     * Fetches a concrete tab (by its tab id) via `tab/info` and converts it.
+     */
+    private suspend fun fetchTabById(id: String): Chords {
         val response = client.get("https://api.ultimate-guitar.com/api/v1/tab/info?tab_id=${id}&tab_access_type=private")
         if (response.status.value !in 200..299) {
             Napier.e { "Unexpected code: $response" }
@@ -252,6 +302,36 @@ class UltimateGuitarApiFetcher : ChordOrigin, KoinComponent {
         }
 
         return response.body<UGTabData>().toChords()
+    }
+
+    /**
+     * Resolves a `song_id` to the id of its best "Chords" tab.
+     *
+     * The grouped search ([searchSongs]) only yields song ids; the actual tabs of
+     * a song are listed by the `tab/explore` endpoint filtered on `song_id[]`.
+     * Among those we pick the highest-voted tab of type "Chords".
+     *
+     * @return the tab id, or null if the song has no chords version.
+     */
+    private suspend fun resolveBestChordsTabId(songId: String): String? {
+        val response = client.get(
+            "https://api.ultimate-guitar.com/api/v1/tab/explore" +
+                    "?explore=1" +
+                    "&group=0" +
+                    "&song_id[]=${songId}" +
+                    "&per_page=200" +
+                    "&order=typesort_asc")
+        if (response.status.value !in 200..299) {
+            if (response.status.value == 404) return null
+            Napier.e { "Unexpected code: $response" }
+            throw Exception("Unexpected code: $response")
+        }
+
+        return response.body<UGExplore>().data.tabs
+            .filter { it.type == "Chords" }
+            .maxByOrNull { it.votes ?: 0 }
+            ?.id
+            ?.toString()
     }
 
     /**
@@ -274,18 +354,17 @@ class UltimateGuitarApiFetcher : ChordOrigin, KoinComponent {
     override suspend fun searchSongs(query: String, page: Int): List<SearchResult> {
         val start = Clock.System.now().toEpochMilliseconds()
         Napier.d("start running from $NAME at $start")
+        // display_songs=1 groups by song and returns the *complete* set of matching
+        // songs (including ones with an official version, which the flat
+        // display_songs=0 list silently drops). Each entry only carries a song_id;
+        // the concrete chords tab is resolved on open via resolveBestChordsTabId().
         val response = client.get(
             "https://api.ultimate-guitar.com/api/v1/tab/search" +
                     "?title=${query.encodeURLParameter()}" +
-                    // display_songs=0 returns flat individual tabs (with id/type/votes);
-                    // display_songs=1 groups by song and omits those fields, which the
-                    // UGTab model requires, so the "Chords" filter would drop everything.
-                    "&display_songs=0" +
+                    "&display_songs=1" +
                     "&filter=1" +
                     "&type[]=300" +
                     "&page=${page}")
-
-        Napier.d("client id = ${clientID}, api key = ${apiKey()}")
 
         Napier.d("got response from $NAME in ${Clock.System.now().toEpochMilliseconds() - start}ms")
 
@@ -296,23 +375,22 @@ class UltimateGuitarApiFetcher : ChordOrigin, KoinComponent {
             throw Exception("Unexpected code: $response")
         }
 
-        val searchData: UGSearch = response.body()
+        val searchData: UGGroupedSearch = response.body()
 
         Napier.d("parsed response from $NAME in ${Clock.System.now().toEpochMilliseconds() - start}ms")
 
-        return searchData.tabs.filter {
-            it.type == "Chords"
-        }.map {
+        return searchData.tabs.mapNotNull { song ->
+            val songId = song.song_id ?: return@mapNotNull null
             SearchResult(
-                songName = it.song_name,
-                songId = it.song_id.toString(),
-                artist = it.artist_name,
-                artistId = it.artist_id.toString(),
-                version = it.version.toString(),
-                rating = it.rating,
-                votes = it.votes?.toDouble(),
-                id = it.id.toString(),
-                url = "UG::${it.id}",
+                songName = song.song_name,
+                songId = songId.toString(),
+                artist = song.artist_name,
+                artistId = song.artist_id.toString(),
+                version = null,
+                rating = null,
+                votes = null,
+                id = songId.toString(),
+                url = "UGSONG::${songId}",
                 origin = this.NAME
             )
         }
