@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Box
@@ -64,6 +65,8 @@ fun SyncControls(modifier: Modifier = Modifier) {
         modifier = modifier
             .size(48.dp)
             .clip(CircleShape)
+            // Keeps keyboard focus on the song, where Space toggles auto-scroll.
+            .focusProperties { canFocus = false }
             .combinedClickable(
                 onClick = { dialogOpen = true },
                 onLongClick = {

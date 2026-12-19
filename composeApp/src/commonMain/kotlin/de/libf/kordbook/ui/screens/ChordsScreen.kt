@@ -83,6 +83,18 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.coroutineScope
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -137,6 +149,53 @@ fun ChordsScreen(
     }
 
 
+    // Hardware keyboard and foot pedal, same keys as on desktop; PageUp/PageDown scroll by a screen.
+    val focusRequester = remember { FocusRequester() }
+    val scope = rememberCoroutineScope()
+    var fastScroll by remember { mutableStateOf(0) }
+    var lastScrollSpeed by remember { mutableStateOf(1f) }
+
+    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+
+    LaunchedEffect(fastScroll) {
+        if (fastScroll != 0) {
+            while (isActive) {
+                lazyListState.scrollBy(30f * fastScroll)
+                delay(15)
+            }
+        }
+    }
+
+    fun onKey(event: KeyEvent): Boolean {
+        if (viewOnly) return false
+        val down = event.type == KeyEventType.KeyDown
+        when (event.key) {
+            Key.DirectionDown, Key.S -> fastScroll = if (down) 1 else 0
+            Key.DirectionUp, Key.W -> fastScroll = if (down) -1 else 0
+            else -> {
+                if (down) return event.key in SONG_KEYS
+                when (event.key) {
+                    Key.Spacebar -> if (autoScrollSpeed.value != 0f) {
+                        lastScrollSpeed = autoScrollSpeed.value
+                        autoScrollSpeed.value = 0f
+                    } else {
+                        autoScrollSpeed.value = lastScrollSpeed
+                    }
+                    Key.Plus, Key.RightBracket -> autoScrollSpeed.value += 0.1f
+                    Key.Minus, Key.Slash -> autoScrollSpeed.value -= 0.1f
+                    Key.U -> transposing.value += 1
+                    Key.I -> transposing.value -= 1
+                    Key.PageDown, Key.PageUp -> {
+                        val page = lazyListState.layoutInfo.viewportSize.height * 0.8f
+                        scope.launch { lazyListState.animateScrollBy(if (event.key == Key.PageDown) page else -page) }
+                    }
+                    else -> return false
+                }
+            }
+        }
+        return true
+    }
+
     LaunchedEffect(null) {
         // Already shown when opened by another device
         if (chords.url != url) viewModel.fetchChords(url, findBest)
@@ -144,7 +203,11 @@ fun ChordsScreen(
 
 
     Box(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .focusRequester(focusRequester)
+            .focusable()
+            .onKeyEvent(::onKey),
     ) {
         MaxTextMeasurer(
             fontFamily = chordFontFamily,
@@ -541,3 +604,7 @@ fun Int.toTransposedString(): String {
     }
 
 }
+
+private val SONG_KEYS = setOf(
+    Key.Spacebar, Key.Plus, Key.RightBracket, Key.Minus, Key.Slash, Key.U, Key.I, Key.PageDown, Key.PageUp,
+)

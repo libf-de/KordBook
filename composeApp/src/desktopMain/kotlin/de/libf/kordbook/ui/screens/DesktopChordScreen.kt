@@ -45,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
@@ -264,7 +265,11 @@ fun DesktopChordScreen(
                 modifier = Modifier.fillMaxHeight(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                IconButton(onClick = { songListExpanded = !songListExpanded }) {
+                // Not focusable, so Space keeps toggling auto-scroll instead of pressing this button.
+                IconButton(
+                    onClick = { songListExpanded = !songListExpanded },
+                    modifier = Modifier.focusProperties { canFocus = false },
+                ) {
                     Icon(
                         if (songListExpanded) Icons.Rounded.KeyboardArrowLeft else Icons.Rounded.KeyboardArrowRight,
                         contentDescription = "Songliste ein-/ausklappen",
