@@ -39,6 +39,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -91,6 +92,7 @@ import io.github.aakira.napier.Napier
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlin.time.Clock
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.koinInject
@@ -144,18 +146,25 @@ fun DesktopChordScreen(
     var hasFocus by remember { mutableStateOf(false) }
     // While the search field is focused, keystrokes are text input, not shortcuts.
     var searchFocused by remember { mutableStateOf(false) }
+    val searchFocusRequester = remember { FocusRequester() }
+    // Bumped by G; focuses the search bar once the song list is composed.
+    var searchFocusRequest by remember { mutableStateOf(0) }
+    val scope = rememberCoroutineScope()
 
     fun handleKeypress(it: KeyEvent): Boolean {
         // Don't treat typing in the search bar (e.g. a space) as action shortcuts.
         if(searchFocused) return false
 
+        // Page keys act on KeyDown so holding them repeats.
+        val isPageKey = it.key == Key.PageDown || it.key == Key.PageUp
         if(it.type == KeyEventType.KeyDown &&
             it.key != Key.S && it.key != Key.DirectionDown &&
-            it.key != Key.W && it.key != Key.DirectionUp) return true
+            it.key != Key.W && it.key != Key.DirectionUp && !isPageKey) return true
+        if(it.type == KeyEventType.KeyUp && isPageKey) return true
 
         Napier.d(it.toString());
 
-        if (viewOnly && it.key != Key.Backslash) return true
+        if (viewOnly && it.key != Key.Backslash && it.key != Key.F && it.key != Key.T) return true
 
         when(it.key) {
             Key.Spacebar -> {
@@ -169,6 +178,26 @@ fun DesktopChordScreen(
 
             Key.Backslash -> {
                 sidebarExpanded.value = !sidebarExpanded.value
+            }
+
+            Key.F -> {
+                sidebarExpanded.value = false
+                songListExpanded = false
+            }
+
+            Key.G -> {
+                songListExpanded = true
+                searchFocusRequest++
+            }
+
+            Key.T -> {
+                sidebarExpanded.value = true
+            }
+
+            Key.PageDown,
+            Key.PageUp -> {
+                val page = lazyListState.layoutInfo.viewportSize.height * 0.8f
+                scope.launch { lazyListState.animateScrollBy(if (it.key == Key.PageDown) page else -page) }
             }
 
             Key.RightBracket,
@@ -219,6 +248,10 @@ fun DesktopChordScreen(
         lazyListState.scrollToItem(0)
     }
 
+    LaunchedEffect(searchFocusRequest) {
+        if (searchFocusRequest > 0) searchFocusRequester.requestFocus()
+    }
+
     LaunchedEffect(fastScrollState) {
         println("fastScrollState changed to $fastScrollState")
         if(fastScrollState != 0) {
@@ -261,6 +294,7 @@ fun DesktopChordScreen(
                 isLoading = listLoading,
                 actions = { SyncControls() },
                 onSearchFocusChanged = { searchFocused = it },
+                searchFocusRequester = searchFocusRequester,
             )
 
             Column(

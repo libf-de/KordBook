@@ -18,6 +18,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.SearchBar
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Text
@@ -91,6 +93,8 @@ fun ChordList(
     /** Called when the search bar gains/loses focus, so hosts can disable
      *  global keyboard shortcuts while the user is typing a query. */
     onSearchFocusChanged: (Boolean) -> Unit = {},
+    /** Lets hosts move keyboard focus into the search bar. */
+    searchFocusRequester: FocusRequester = remember { FocusRequester() },
 ) {
     var query by remember { mutableStateOf("") }
     var searchActive by remember { mutableStateOf(false) }
@@ -112,6 +116,7 @@ fun ChordList(
             modifier = Modifier
                 .padding(horizontal = searchPadding.dp)
                 .fillMaxWidth()
+                .focusRequester(searchFocusRequester)
                 .onFocusChanged { onSearchFocusChanged(it.hasFocus) },
             leadingIcon = {
                 LoadingStateIcon(isLoading)

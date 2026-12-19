@@ -202,10 +202,13 @@ private val SHORTCUTS = listOf(
     "−  oder  /" to "Scroll-Tempo langsamer",
     "↓  oder  S" to "Nach unten scrollen (halten)",
     "↑  oder  W" to "Nach oben scrollen (halten)",
-    "Bild ↑ / Bild ↓" to "Seitenweise scrollen (Mobil)",
+    "Bild ↑ / Bild ↓" to "Seitenweise scrollen",
     "U" to "Transponieren +1",
     "I" to "Transponieren −1",
     "\\" to "Seitenleiste ein/aus (Desktop)",
+    "T" to "Seitenleiste einblenden (Desktop)",
+    "F" to "Seitenleiste und Suche ausblenden (Desktop)",
+    "G" to "Suche einblenden und fokussieren (Desktop)",
 )
 
 @Composable
