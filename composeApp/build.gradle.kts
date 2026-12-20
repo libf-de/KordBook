@@ -40,8 +40,9 @@ kotlin {
     sourceSets {
         //val desktopMain by getting
 
-        /////Sqldelight iOS database driver
-        //            implementation(libs.sqldelight.driver.native)
+        iosMain.dependencies {
+            implementation(libs.sqldelight.driver.native)
+        }
 
 
         androidMain {
