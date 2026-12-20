@@ -129,22 +129,17 @@ fun SettingsDialog(onDismiss: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.verticalScroll(rememberScrollState()),
             ) {
-                SectionTitle("Darstellung")
-                ThemeModeSelector()
-                Divider()
-                ShortcutOverview()
-                Divider()
                 SectionTitle("Geräte synchronisieren")
                 when (val s = status) {
                     SyncStatus.Off, is SyncStatus.Failed -> {
                         if (s is SyncStatus.Failed) {
                             Text(s.message, color = MaterialTheme.colorScheme.error)
                         }
+                        ConnectSection(sync)
+                        Divider()
                         Button(onClick = { sync.startHosting() }, modifier = Modifier.fillMaxWidth()) {
                             Text("Als Master starten")
                         }
-                        Divider()
-                        ConnectSection(sync)
                     }
 
                     is SyncStatus.Hosting -> {
@@ -188,6 +183,12 @@ fun SettingsDialog(onDismiss: () -> Unit) {
                         }
                     }
                 }
+
+                Divider()
+                SectionTitle("Darstellung")
+                ThemeModeSelector()
+                Divider()
+                ShortcutOverview()
             }
         }
     )
