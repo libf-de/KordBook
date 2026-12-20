@@ -350,7 +350,7 @@ fun DesktopChordScreen(
                 currentChordsSaved = chordsSaved,
                 expanded = sidebarExpanded,
                 viewOnly = viewOnly,
-                showSyncControls = viewOnly || !songListExpanded,
+                showSyncControls = viewOnly,
             )
         }
     }
@@ -400,7 +400,7 @@ fun ChordViewSidebar(
     modifier: Modifier,
     currentChordsSaved: Boolean?,
     viewOnly: Boolean = false,
-    /** Normally the sync button sits in the song list's search bar; shown here while that list is hidden. */
+    /** The sync button sits in the song list's search bar; view-only mode has no list, so it shows here. */
     showSyncControls: Boolean = false,
     onChordSelected: (SearchResult, Boolean) -> Unit = { _, _ -> },
     onSaveChordsClicked: () -> Unit = {},
