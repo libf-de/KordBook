@@ -1,7 +1,9 @@
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
@@ -121,8 +123,12 @@ fun BaseApp(mainComposable: @Composable () -> Unit) {
             // Paint the themed background + content color at the root so every entry
             // point (Android Activity, desktop Window) actually darkens in dark mode,
             // even screens that don't use a Scaffold (e.g. DesktopChordScreen).
+            // Insets are applied inside the Surface so the background fills the
+            // area behind the status bar / home indicator on iOS.
             Surface(modifier = Modifier.fillMaxSize()) {
-                mainComposable()
+                Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                    mainComposable()
+                }
             }
         }
     }
