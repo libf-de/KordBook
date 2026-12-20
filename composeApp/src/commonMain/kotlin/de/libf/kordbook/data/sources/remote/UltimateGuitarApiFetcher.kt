@@ -92,7 +92,7 @@ class UltimateGuitarApiFetcher : ChordOrigin, KoinComponent {
      *
      * The client includes several plugins for user agent, retrying requests, and content negotiation.
      */
-    private val client = HttpClient {
+    private val client = HttpClient(httpsEngine) {
         defaultRequest {
             header("Accept-Charset", "utf-8")
             header("Accept", "application/json")

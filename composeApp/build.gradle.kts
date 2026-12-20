@@ -42,6 +42,8 @@ kotlin {
 
         iosMain.dependencies {
             implementation(libs.sqldelight.driver.native)
+            // CIO can't do TLS on Kotlin/Native; Darwin uses NSURLSession.
+            implementation(libs.ktor.client.darwin)
         }
 
 
