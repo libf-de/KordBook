@@ -1,6 +1,7 @@
 package de.libf.kordbook.data.sync
 
 import io.github.aakira.napier.Napier
+import kotlinx.cinterop.ObjCSignatureOverride
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -15,7 +16,7 @@ import platform.darwin.NSObject
 class IosServiceDiscovery : ServiceDiscovery {
     private var published: NSNetService? = null
     private val publishDelegate = object : NSObject(), NSNetServiceDelegateProtocol {
-        override fun netServiceDidNotPublish(sender: NSNetService, didNotPublish: Map<Any?, *>) {
+        override fun netService(sender: NSNetService, didNotPublish: Map<Any?, *>) {
             Napier.e("NSNetService publish failed: $didNotPublish")
         }
     }
@@ -64,6 +65,7 @@ class IosServiceDiscovery : ServiceDiscovery {
         }
 
         val browserDelegate = object : NSObject(), NSNetServiceBrowserDelegateProtocol {
+            @ObjCSignatureOverride
             override fun netServiceBrowser(
                 browser: NSNetServiceBrowser,
                 didFindService: NSNetService,
@@ -74,6 +76,7 @@ class IosServiceDiscovery : ServiceDiscovery {
                 didFindService.resolveWithTimeout(5.0)
             }
 
+            @ObjCSignatureOverride
             override fun netServiceBrowser(
                 browser: NSNetServiceBrowser,
                 didRemoveService: NSNetService,
@@ -110,7 +113,7 @@ class IosServiceDiscovery : ServiceDiscovery {
                 Napier.e("Stopping browsing failed", e)
             }
             // keep delegates reachable until here
-            check(browserDelegate !== resolveDelegate)
+            check((browserDelegate as Any) !== resolveDelegate)
         }
     }
 

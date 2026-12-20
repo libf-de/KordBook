@@ -24,7 +24,6 @@ kotlin {
     jvm("desktop")
 
     listOf(
-        iosX64(),
         iosArm64(),
         iosSimulatorArm64()
     ).forEach { iosTarget ->
@@ -45,9 +44,7 @@ kotlin {
         //            implementation(libs.sqldelight.driver.native)
 
 
-        val androidMain by getting {
-            dependsOn(commonMain.get())
-
+        androidMain {
             dependencies {
                 implementation(libs.compose.ui)
                 implementation(libs.compose.ui.tooling.preview)
@@ -59,10 +56,10 @@ kotlin {
         }
 
         val desktopMain by getting {
-            dependsOn(commonMain.get())
-
             dependencies {
                 implementation(compose.desktop.currentOs)
+                // appdirs has no iOS targets; only used by desktop main.kt
+                implementation(libs.appdirs)
 
                 // `-PallDesktopPlatforms` bundles the native UI libraries of every OS, so the
                 // uber JAR (packageUberJarForCurrentOS) runs on Linux, Windows and macOS.
@@ -104,7 +101,6 @@ kotlin {
             @OptIn(ExperimentalComposeLibrary::class)
             implementation(compose.components.resources)
 
-            implementation(libs.appdirs)
             implementation(libs.qrose)
 
             // Sqldelight coroutines extension
