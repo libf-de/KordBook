@@ -432,16 +432,15 @@ fun ChordViewSidebar(
             ) {
                 Row(
                     horizontalArrangement = Arrangement.Center,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { expanded.value = !expanded.value }
                 ) {
                     Crossfade(expanded.value) {
                         Icon(
                             if(it) painterResource(Res.drawable.collapse) else painterResource(Res.drawable.expand),
                             contentDescription = "Expand/collapse recommendations",
-                            modifier = Modifier
-                                .clickable {
-                                    expanded.value = !expanded.value
-                                }.size(16.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                 }
