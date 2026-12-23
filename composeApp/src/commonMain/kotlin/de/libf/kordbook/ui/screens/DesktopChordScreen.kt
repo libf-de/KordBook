@@ -279,6 +279,8 @@ fun DesktopChordScreen(
                 hasFocus = it.hasFocus
             }
             .focusable(true)
+            // Handle Space before focused children: a clicked button or the toolbox toggle would press itself again.
+            .onPreviewKeyEvent { !viewOnly && it.key == Key.Spacebar && handleKeypress(it) }
             .onKeyEvent(::handleKeypress),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {

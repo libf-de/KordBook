@@ -93,6 +93,7 @@ import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
@@ -203,6 +204,8 @@ fun ChordsScreen(
             .fillMaxSize()
             .focusRequester(focusRequester)
             .focusable()
+            // Handle Space before focused children: a clicked button or the toolbox toggle would press itself again.
+            .onPreviewKeyEvent { it.key == Key.Spacebar && onKey(it) }
             .onKeyEvent(::onKey),
     ) {
         MaxTextMeasurer(
